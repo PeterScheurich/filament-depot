@@ -1,0 +1,55 @@
+# Texts of the module in English. Same entries as de.toml.
+
+name = "Connectors"
+beschreibung = "Read in orders and add them as rolls, e.g. a Bambu Lab order mail."
+seite = "Go to the open items"
+
+[positionen]
+seitentitel = "Open items – Goods received – Filament Depot"
+hinweis = "What was read from orders and is not in stock yet. Assign each item to a filament and add it – that creates the rolls (like “Add roll”) – or discard it."
+bestellung = "Order {nummer}"
+ohne_bestellnummer = "No order number"
+mail_vom = "Mail of {datum}"
+eingelesen_am = "Read on {datum}"
+verwerfen = "Discard"
+offene_positionen = "Open items"
+sorten_liste_wird_aktualisiert = "Updating the list of filaments …"
+keine_offenen_positionen_nichts = "No open items – nothing read in or already done."
+erfassen = "Add"
+keine_passende_sorte_gefunden = "No matching filament found"
+nur_diese_farbe_ist = "– only this color is new"
+im_katalog_suchen_neuer = "Search the catalog (new tab)"
+manuell_anlegen_neuer_tab = "Create by hand (new tab)"
+erst_den_katalog_versuchen = "Trying the catalog first is worth it: the order mail has German color names, the catalog English ones."
+danach_diese_seite_neu = "Then reload this page so that the selection above shows it."
+nicht_erkannt = "not recognized"
+position = "Quantity: {menge} · Supply type: {lieferform} · {gewicht} g"
+hersteller_fehlt = "– the manufacturer “{name}” is still missing"
+material_fehlt = "– the material “{name}” is still missing"
+verwerfen_frage = "Discard this item?"
+lieferform_fehlt = "Please choose a supply type (spool/refill)."
+
+# How a connector is called and described where another module offers
+# it as a target (the form of a mail rule).
+[verzeichnis]
+bambu_label = "Bambu Lab order mail"
+bambu_hinweis = "Expects a Bambu Lab shipping confirmation with a table of items, not a mere order confirmation."
+
+[bambu]
+seitentitel = "Bambu Lab order mail as a file – Goods received – Filament Depot"
+konnektor_bambu_lab_bestellmail = "Bambu Lab order mail as a file"
+erster_konnektor_der_bestandsaktua = "Upload a shipping/order mail from Bambu Lab (.eml). What is recognized in it then appears under “Open items” and is assigned to a filament there."
+mail_hochladen = "Upload mail"
+mail_datei_eml = "Mail file (.eml)"
+hochladen = "Upload"
+quelle = "the Bambu Lab order mail"
+unlesbar = "The file could not be read – is it a Bambu Lab mail (.eml)?"
+nichts_erkannt = "No new items recognized (perhaps already there, or no filaments in the mail)."
+
+[bambu.erkannt]
+eins = "{anzahl} new item recognized."
+viele = "{anzahl} new items recognized."
+
+[bambu.zu_den_positionen]
+eins = "View {anzahl} open item"
+viele = "View {anzahl} open items"

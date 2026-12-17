@@ -1,0 +1,29 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+data/
+*.db
+.env
+.pytest_cache/
+.ruff_cache/
+.temp/
+nfc-pc-helfer/helfer.log
+nfc-pc-helfer/build/
+nfc-pc-helfer/dist/
+nfc-pc-helfer/*.spec
+
+.pytest_cache/
+
+# Throwaway instance for looking at pages that need a login (launch
+# configuration "filament-wegwerf"); may be deleted at any time.
+data-wegwerf/
+
+# The conversation with Claude written out for reading (Peter, 2026-11-29);
+# local only, never part of the repository.
+chatverlauf/
+
+# Building the Windows installer (E-269): downloads, the package and
+# the finished setup file are made by installer/build.py, not kept here.
+installer/build/
+installer/dist/

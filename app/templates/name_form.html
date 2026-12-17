@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, speichern_leiste with context %}
+{# Renaming master data that consists of a name only: location,
+   manufacturer, storage (E-250). The route hands in titles and addresses,
+   so the three share this one form. #}
+{% block title %}{{ seitentitel }}{% endblock %}
+{% block content %}
+{{ zurueck(liste, liste_text) }}
+<h1>{{ titel }}</h1>
+{% if fehler %}<p class="error-hint" role="alert">{{ fehler }}</p>{% endif %}
+{% if hinweis %}<p class="hint">{{ hinweis }}</p>{% endif %}
+
+<form method="post" action="{{ aktion }}" class="form">
+  <label for="name">{{ t("begriffe.name") }}</label>
+  <input type="text" id="name" name="name" required value="{{ name }}">
+
+  {{ speichern_leiste(t("allgemein.speichern")) }}
+</form>
+{% endblock %}

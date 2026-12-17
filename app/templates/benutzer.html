@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, knopf_bearbeiten, knopf_loeschen with context %}
+{% from "_anmeldung_bausteine.html" import kontoart with context %}
+{% block title %}{{ t("modul.anmeldung.benutzer.seitentitel") }}{% endblock %}
+{% block content %}
+{{ zurueck("/einstellungen/anmeldung", t("modul.anmeldung.name")) }}
+<h1>{{ t("modul.anmeldung.benutzer.benutzer") }}</h1>
+<p class="hint">{{ t("modul.anmeldung.benutzer.bewusst_einfach_gehalten_e") }}</p>
+
+{% if fehler %}<p class="error-hint">{{ fehler }}</p>{% endif %}
+
+<h2>{{ t("modul.anmeldung.benutzer.vorhandene_benutzer") }}</h2>
+{% if not benutzer_liste %}
+<p class="empty-hint">{{ t("modul.anmeldung.benutzer.noch_kein_benutzer_angelegt") }}</p>
+{% else %}
+<ul class="material-tree">
+  {% for benutzer in benutzer_liste %}
+  <li class="material-row">
+    <span class="material-name">
+      {{ benutzer.username }} – {{ kontoart(benutzer.rolle.value) }}
+      {% if not benutzer.aktiv %}<span class="hint">{{ t("modul.anmeldung.benutzer.deaktiviert") }}</span>{% endif %}
+      {% if benutzer.muss_passwort_aendern %}<span class="hint">{{ t("modul.anmeldung.benutzer.muss_kennwort_setzen") }}</span>{% endif %}
+    </span>
+    <span class="row-actions">
+      {{ knopf_bearbeiten("/einstellungen/benutzer/" ~ benutzer.id ~ "/bearbeiten", t("modul.anmeldung.benutzer.bearbeiten_label", name=benutzer.username)) }}
+      {{ knopf_loeschen("/einstellungen/benutzer/" ~ benutzer.id ~ "/loeschen", t("modul.anmeldung.benutzer.loeschen_label", name=benutzer.username), t("modul.anmeldung.benutzer.loeschen_frage", name=benutzer.username)) }}
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+<h2>{{ t("modul.anmeldung.benutzer.neuen_benutzer_anlegen") }}</h2>
+<div class="cards-row">
+  <div class="card card-narrow">
+    <form method="post" action="/einstellungen/benutzer" class="form">
+      <label for="username">{{ t("modul.anmeldung.login.benutzername") }}</label>
+      <input type="text" id="username" name="username" required>
+      <label for="password">{{ t("modul.anmeldung.benutzer.vorlaeufiges_kennwort") }}</label>
+      <input type="password" id="password" name="password" required autocomplete="new-password">
+      <p class="hint">{{ t("modul.anmeldung.benutzer.persoenlich_mitteilen_beim_ersten") }}</p>
+      <label for="rolle">{{ t("modul.anmeldung.benutzer.kontoart") }}</label>
+      <select id="rolle" name="rolle" required>
+        {% for r in rollen %}
+        <option value="{{ r.value }}" {{ "selected" if r.value == "standard" }}>{{ kontoart(r.value) }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit">{{ t("allgemein.anlegen") }}</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

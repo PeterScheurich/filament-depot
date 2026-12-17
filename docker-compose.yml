@@ -1,0 +1,16 @@
+services:
+  filament:
+    build: .
+    image: filament-depot:local
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/data
+    # Optional: Umgebungs-Kennzeichnung (E-135), z. B. für eine Test-
+    # Instanz neben der eigentlichen – siehe README.
+    # Zeitzone für angezeigte Uhrzeiten (E-284), im Image vorbelegt mit
+    # Europe/Berlin – nur bei einer anderen Zeitzone eintragen:
+    # environment:
+    #   - FILAMENT_ENV_LABEL=Entwicklung
+    #   - TZ=Europe/Vienna

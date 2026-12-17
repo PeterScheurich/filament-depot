@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, farbfeld with context %}
+{% from "_nfc_leser.html" import nfc_leser_hilfen, nfc_leser_skript with context %}
+{% block title %}{{ t("modul.inventur.seitentitel") }}{% endblock %}
+{% block content %}
+{# Inventory check of one location (E-275). A roll counts as found when
+   its page is opened while the check runs, or by "Vorhanden" here. At the
+   end the person decides about every roll that was not found. #}
+{% from "_inventur.html" import zuletzt_text with context %}
+{% macro rolle_zeile(item) %}
+{{ farbfeld(item.product.color_hex) }}
+<span class="material-name"><a class="ziel-24" href="/rollen/{{ item.id }}">#{{ item.id }} {{ item.product.anzeigename }}</a></span>
+{% endmacro %}
+
+{% if pruefung %}
+{{ zurueck("/?location_id=" ~ pruefung.location_id, t("menue.bestand")) }}
+<h1>{{ t("modul.inventur.titel_laufend", standort=pruefung.ort) }}</h1>
+<p class="hint">{{ t("modul.inventur.so_gehts") }}</p>
+{% if fehler %}<p class="error-hint" role="alert">{{ fehler }}</p>{% endif %}
+<p class="inventur-stand" role="status">
+  <strong id="inventur-zahl">{{ t("modul.inventur.stand", gefunden=auswertung.gefunden | length, gebucht=auswertung.gebucht | length) }}</strong>
+  · {{ t("modul.inventur.begonnen", datum=pruefung.started_at | datum_zeit) }}
+</p>
+
+{# A roll in hand that the app does not know yet (E-279): record it with
+   location and storage of this check; it counts as found at once. #}
+<p><a class="button" href="/rollen/neu?location_id={{ pruefung.location_id }}{{ "&storage_id=" ~ pruefung.storage_id if pruefung.storage_id }}&inventur=1">{{ t("aktion.rolle_erfassen") }}</a></p>
+
+{% if nfc_aktiv %}
+{# Read tags right here (E-278) instead of opening every roll page. Reading
+   on after each tag is a choice of the person, kept on this device. #}
+<div class="inventur-lesen">
+  <div class="inventur-lesen-zeile">
+    {# data-aendern: counts by script - locked for an account that may only read (base.html). #}
+    <button type="button" id="tag-lesen-knopf" data-aendern>{{ t("modul.inventur.lesen.knopf") }}</button>
+    <label><input type="checkbox" id="dauerlesen"> {{ t("modul.inventur.lesen.dauerlesen") }}</label>
+  </div>
+  <p id="tag-hinweis" class="hint"></p>
+  {{ nfc_leser_hilfen() }}
+  <ul id="tag-protokoll" class="tag-protokoll"></ul>
+</div>
+{% endif %}
+
+<h2 id="nicht-gefunden">{{ t("modul.inventur.nicht_gefunden", anzahl=auswertung.nicht_gefunden | length) }}</h2>
+{% if not auswertung.nicht_gefunden %}
+<p class="empty-hint">{{ t("modul.inventur.alle_gefunden") }}</p>
+{% else %}
+<ul class="material-tree">
+  {% for item in auswertung.nicht_gefunden %}
+  <li class="material-row zeile-mittig inventur-zeile" data-rolle="{{ item.id }}">
+    {{ rolle_zeile(item) }}
+    <span class="row-actions">
+      <form method="post" action="/inventur/vorhanden/{{ item.id }}">
+        <button type="submit" aria-label="{{ t("modul.inventur.vorhanden_label", nummer=item.id) }}">{{ t("modul.inventur.vorhanden") }}</button>
+      </form>
+      <form method="post" action="/inventur/rolle/{{ item.id }}/verbraucht"
+            data-rueckfrage="{{ t("rolle.verbraucht_frage", nummer=item.id) }}">
+        <button type="submit" aria-label="{{ t("modul.inventur.verbraucht_label", nummer=item.id) }}">{{ t("rolle.verbraucht_melden") }}</button>
+      </form>
+      {% if ziele %}
+      <form method="post" action="/inventur/rolle/{{ item.id }}/umlagern" class="inline-form">
+        <select name="ziel" aria-label="{{ t("modul.inventur.umlagern_nach", nummer=item.id) }}">
+          {% for wert, name in ziele %}
+          <option value="{{ wert }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" aria-label="{{ t("modul.inventur.umlagern_label", nummer=item.id) }}">{{ t("rolle.umlagern") }}</button>
+      </form>
+      {% endif %}
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+<p class="hint">{{ t("modul.inventur.so_lassen") }}</p>
+{% endif %}
+
+{% if auswertung.fremd %}
+<h2 id="fremd">{{ t("modul.inventur.fremd", anzahl=auswertung.fremd | length) }}</h2>
+<ul class="material-tree">
+  {% for item in auswertung.fremd %}
+  <li class="material-row zeile-mittig inventur-zeile">
+    {{ rolle_zeile(item) }}
+    <span class="hint">{{ t("modul.inventur.gebucht_in", standort=ort_der_rolle(item)) }}</span>
+    <span class="row-actions">
+      <form method="post" action="/inventur/rolle/{{ item.id }}/umlagern">
+        <input type="hidden" name="ziel" value="{{ pruefung.location_id }}{{ ":" ~ pruefung.storage_id if pruefung.storage_id }}">
+        <button type="submit" aria-label="{{ t("modul.inventur.hierher_label", nummer=item.id, standort=pruefung.ort) }}">{{ t("modul.inventur.hierher") }}</button>
+      </form>
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+{% if auswertung.verbraucht %}
+<h2 id="abweichung">{{ t("modul.inventur.abweichung", anzahl=auswertung.verbraucht | length) }}</h2>
+<p class="hint">{{ t("modul.inventur.abweichung_text") }}</p>
+<ul class="material-tree">
+  {% for item in auswertung.verbraucht %}
+  <li class="material-row zeile-mittig inventur-zeile">{{ rolle_zeile(item) }}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+<details class="technische-details">
+  <summary>{{ t("modul.inventur.gefunden", anzahl=auswertung.gefunden | length) }}</summary>
+  <ul class="material-tree">
+    {% for item in auswertung.gefunden %}
+    <li class="material-row zeile-mittig inventur-zeile">
+      {{ rolle_zeile(item) }}
+      <span class="row-actions">
+        <form method="post" action="/inventur/fund/{{ item.id }}/entfernen">
+          <button type="submit" aria-label="{{ t("modul.inventur.doch_nicht_label", nummer=item.id) }}">{{ t("modul.inventur.doch_nicht") }}</button>
+        </form>
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+</details>
+
+<div class="page-actions inventur-ende">
+  <form method="post" action="/inventur/abschliessen">
+    <button type="submit">{{ t("modul.inventur.abschliessen") }}</button>
+  </form>
+  <form method="post" action="/inventur/verwerfen" data-rueckfrage="{{ t("modul.inventur.verwerfen_frage") }}">
+    <button type="submit">{{ t("modul.inventur.verwerfen") }}</button>
+  </form>
+</div>
+<p class="hint">{{ t("modul.inventur.abschliessen_hinweis") }}</p>
+
+{% if nfc_aktiv %}
+{{ nfc_leser_skript() }}
+<script>
+  (function () {
+    var knopf = document.getElementById("tag-lesen-knopf");
+    var dauer = document.getElementById("dauerlesen");
+    var hinweis = document.getElementById("tag-hinweis");
+    var protokoll = document.getElementById("tag-protokoll");
+    var zahl = document.getElementById("inventur-zahl");
+    var TEXTE = Object.assign({}, window.NFC_TEXTE, {{ {
+      "knopf": t("modul.inventur.lesen.knopf"),
+      "beenden": t("modul.inventur.lesen.beenden"),
+      "beendet": t("modul.inventur.lesen.beendet"),
+      "gefunden": t("modul.inventur.lesen.gefunden"),
+      "fremd": t("modul.inventur.lesen.fremd"),
+      "verbraucht": t("modul.inventur.lesen.verbraucht"),
+      "unbekannt": t("modul.inventur.lesen.unbekannt"),
+      "andere_installation": t("modul.inventur.lesen.andere_installation"),
+      "keine": t("modul.inventur.rolle.keine"),
+      "fehler": t("modul.inventur.lesen.fehler"),
+      "stand": t("modul.inventur.stand"),
+      "nicht_gefunden": t("modul.inventur.nicht_gefunden"),
+      "alle_gefunden": t("modul.inventur.alle_gefunden")
+    } | tojson }});
+    function text(name, werte) { return NfcLeser.text(TEXTE, name, werte); }
+
+    // The choice "read on after each tag" is kept on this device; on by
+    // default, since at the shelf one roll follows the next.
+    var SCHLUESSEL = "inventur-dauerlesen";
+    dauer.checked = localStorage.getItem(SCHLUESSEL) !== "nein";
+    dauer.addEventListener("change", function () {
+      localStorage.setItem(SCHLUESSEL, dauer.checked ? "ja" : "nein");
+    });
+
+    // A roll booked elsewhere or as used up gets its own section on this
+    // page - shown when reading ends, by loading the page anew.
+    var neuLadenNach = null;
+
+    function melden(meldung) {
+      var zeile = document.createElement("li");
+      zeile.textContent = meldung;
+      protokoll.insertBefore(zeile, protokoll.firstChild);
+      hinweis.textContent = meldung;
+    }
+
+    function alsGefundenAnzeigen(daten) {
+      zahl.textContent = text("stand", { gefunden: daten.gefunden, gebucht: daten.gebucht });
+      var zeile = document.querySelector('#nicht-gefunden + ul [data-rolle="' + daten.nummer + '"]');
+      if (zeile) {
+        var liste = zeile.parentNode;
+        zeile.remove();
+        var rest = liste.children.length;
+        document.getElementById("nicht-gefunden").textContent = text("nicht_gefunden", { anzahl: rest });
+        if (rest === 0) {
+          var leer = document.createElement("p");
+          leer.className = "empty-hint";
+          leer.textContent = TEXTE.alle_gefunden;
+          liste.replaceWith(leer);
+        }
+      }
+    }
+
+    function zaehlen(tagId, adresse) {
+      var formular = new URLSearchParams();
+      formular.set("tag_id", tagId || "");
+      if (adresse) formular.set("adresse", adresse);
+      return fetch("/inventur/tag", { method: "POST", body: formular, headers: { "Accept": "application/json" } })
+        .then(function (antwort) {
+          if (!antwort.ok) throw new Error(TEXTE.fehler);
+          return antwort.json();
+        })
+        .then(function (daten) {
+          var werte = { nummer: daten.nummer, sorte: daten.sorte, gebucht_in: daten.gebucht_in,
+                        gefunden: daten.gefunden, gebucht: daten.gebucht, adresse: daten.adresse };
+          melden(text(daten.status in TEXTE ? daten.status : "fehler", werte));
+          if (daten.status === "gefunden") alsGefundenAnzeigen(daten);
+          if (daten.status === "fremd") { zahl.textContent = text("stand", werte); neuLadenNach = "#fremd"; }
+          if (daten.status === "verbraucht") { zahl.textContent = text("stand", werte); neuLadenNach = "#abweichung"; }
+          if (daten.status === "keine") location.reload();
+        })
+        .catch(function () { melden(TEXTE.fehler); });
+    }
+
+    function bereit(weg) {
+      var einzeln = false;
+      NfcLeser.knopfSteuern({
+        weg: weg, knopf: knopf, hinweis: hinweis,
+        startText: TEXTE.knopf, stoppText: TEXTE.beenden,
+        beimStart: function () {
+          dauer.disabled = true;
+          einzeln = !dauer.checked;
+        },
+        beiTag: function (tagId, adresse, steuerung) {
+          // Only one tag: no further one is read while this one counts.
+          if (einzeln) steuerung.lesenBeenden();
+          zaehlen(tagId, adresse).then(function () {
+            if (einzeln) steuerung.stoppen(false);
+          });
+        },
+        beiFehler: function (fehler) {
+          melden(text("fehler_lesen", { meldung: fehler.message }));
+        },
+        // After a single tag its message stays in the hint; stopped by
+        // the button, the hint says so.
+        beimStopp: function (vonHand) {
+          dauer.disabled = false;
+          if (vonHand) hinweis.textContent = TEXTE.beendet;
+          if (neuLadenNach) {
+            location.hash = neuLadenNach;
+            location.reload();
+          }
+        },
+      });
+    }
+
+    TEXTE.fehler_lesen = {{ t("rolle.fehler_meldung") | tojson }};
+    NfcLeser.einrichten({ knopf: knopf, hinweis: hinweis, texte: TEXTE, bereit: bereit });
+  })();
+</script>
+{% endif %}
+
+{% else %}
+{{ zurueck("/", t("menue.bestand")) }}
+<h1>{{ t("modul.inventur.titel") }}</h1>
+<p class="hint">{{ t("modul.inventur.keine_laeuft") }}</p>
+{% if fehler %}<p class="error-hint" role="alert">{{ fehler }}</p>{% endif %}
+<ul class="material-tree">
+  {% for standort in standorte %}
+  {% set letzte = letzte_je_standort[standort.id] %}
+  <li class="material-row zeile-mittig">
+    <span class="material-name"><a class="ziel-24" href="/?location_id={{ standort.id }}">{{ standort.name }}</a></span>
+    <span class="hint">{% if letzte %}{{ zuletzt_text(letzte) }}{% else %}{{ t("modul.inventur.noch_nie") }}{% endif %}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

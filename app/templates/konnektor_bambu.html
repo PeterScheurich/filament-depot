@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck with context %}
+{% block title %}{{ t("modul.konnektoren.bambu.seitentitel") }}{% endblock %}
+{% block content %}
+{# One way into "Wareneingang" (E-239, E-242). This page only takes in
+   a file - what it recognizes is worked through on the page of the open
+   positions, the same for every connector (E-240). #}
+{{ zurueck("/wareneingang", t("menue.wareneingang")) }}
+<h1>{{ t("modul.konnektoren.bambu.konnektor_bambu_lab_bestellmail") }}</h1>
+<p class="hint">{{ t("modul.konnektoren.bambu.erster_konnektor_der_bestandsaktua") }}</p>
+
+{% if fehler %}<p class="error-hint">{{ fehler }}</p>{% endif %}
+{% if erfolg %}<p class="hint" role="status">{{ erfolg }}</p>{% endif %}
+
+<div class="cards-row">
+  <div class="card card-narrow">
+    <h2 class="karten-titel">{{ t("modul.konnektoren.bambu.mail_hochladen") }}</h2>
+    <form method="post" action="{{ seite }}/hochladen"
+          enctype="multipart/form-data" class="form">
+      <label for="datei">{{ t("modul.konnektoren.bambu.mail_datei_eml") }}</label>
+      <input type="file" id="datei" name="datei" accept="message/rfc822,.eml" required>
+      <button type="submit">{{ t("modul.konnektoren.bambu.hochladen") }}</button>
+    </form>
+  </div>
+</div>
+
+{% if anzahl_offen %}
+<p><a class="ziel-24" href="{{ positionen_seite }}">{{ tn("modul.konnektoren.bambu.zu_den_positionen", anzahl_offen) }}</a></p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck with context %}
+{% block title %}{{ t("modul.anmeldung.sitzungen.seitentitel") }}{% endblock %}
+{% block content %}
+{{ zurueck("/einstellungen/anmeldung", t("modul.anmeldung.name")) }}
+<h1>{{ t("modul.anmeldung.sitzungen.sitzungen") }}</h1>
+<p class="hint">{{ t("modul.anmeldung.sitzungen.alle_sitzungen_auch_schon") }}
+  {{ t("modul.anmeldung.sitzungen.ablauf_hinweis", tage=tage_ohne_nutzung) }}</p>
+
+{% if not sitzungen %}
+<p class="empty-hint">{{ t("modul.anmeldung.sitzungen.keine_sitzung_vorhanden") }}</p>
+{% else %}
+<div class="table-scroll">
+<table class="stock-table">
+  <thead>
+    <tr>
+      <th scope="col">{{ t("modul.anmeldung.sitzungen.benutzer") }}</th>
+      <th scope="col">{{ t("modul.anmeldung.sitzungen.geraet") }}</th>
+      <th scope="col">{{ t("modul.anmeldung.sitzungen.angemeldet_seit") }}</th>
+      <th scope="col">{{ t("modul.anmeldung.sitzungen.zuletzt_aktiv") }}</th>
+      <th scope="col">{{ t("begriffe.status") }}</th>
+      <th scope="col"></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for sitzung in sitzungen %}
+    <tr>
+      <td data-label="{{ t("modul.anmeldung.sitzungen.benutzer") }}">{{ sitzung.user.username }}</td>
+      <td data-label="{{ t("modul.anmeldung.sitzungen.geraet") }}">{{ sitzung.user_agent or "–" }}</td>
+      <td data-label="{{ t("modul.anmeldung.sitzungen.angemeldet_seit") }}">{{ sitzung.created_at | datum_zeit }}</td>
+      <td data-label="{{ t("modul.anmeldung.sitzungen.zuletzt_aktiv") }}">{{ sitzung.last_used_at | datum_zeit }}</td>
+      <td data-label="{{ t("begriffe.status") }}">
+        {% if sitzung.revoked_at %}{{ t("modul.anmeldung.sitzungen.abgemeldet_seit", datum=sitzung.revoked_at | datum_zeit) }}
+        {% elif sitzung.ist_abgelaufen %}{{ t("modul.anmeldung.sitzungen.abgelaufen", tage=tage_ohne_nutzung) }}
+        {% else %}{{ t("modul.anmeldung.sitzungen.aktiv") }}{% endif %}
+      </td>
+      <td>
+        {% if not sitzung.revoked_at and not sitzung.ist_abgelaufen %}
+        <form method="post" action="/einstellungen/sitzungen/{{ sitzung.id }}/widerrufen"
+              data-rueckfrage="{{ t("modul.anmeldung.sitzungen.abmelden_frage") }}">
+          {# The same word as "sign out" in the menu - the bin means
+             deleting and nothing else (E-252). As a word, not as the
+             symbol of the menu: that one is hardly recognizable (E-253). #}
+          <button type="submit">{{ t("menue.abmelden") }}</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, knopf_bearbeiten, knopf_loeschen with context %}
+{% block title %}{{ t("geraet.seitentitel") }}{% endblock %}
+{% block content %}
+{{ zurueck("/einstellungen", t("menue.einstellungen")) }}
+<h1>{{ t("geraet.darstellung") }}</h1>
+
+{# Appearance of this device acts at once, without a save button (E-281):
+   it is no data of the installation, nothing can get lost, and one sees
+   at once how a choice looks. Data - including the presets on
+   /einstellungen/vorbelegung - is still saved with a button. #}
+<p class="geraet-hinweis"><strong>{{ t("geraet.wirkt_sofort") }}</strong> {{ t("geraet.wirkt_sofort_erklaerung") }}</p>
+
+<div class="cards-row">
+<div class="card card-narrow">
+  <h2 class="karten-titel">{{ t("geraet.hell_dunkel") }}</h2>
+  <p class="hint">{{ t("geraet.automatisch_folgt_der_geraeteeinst") }}</p>
+  <label for="theme-select">{{ t("geraet.theme") }}</label>
+  <select id="theme-select">
+    <option value="automatisch">{{ t("geraet.automatisch") }}</option>
+    <option value="hell">{{ t("geraet.hell") }}</option>
+    <option value="dunkel">{{ t("geraet.dunkel") }}</option>
+    <option value="hell-kontrast">{{ t("geraet.hell_kontrast") }}</option>
+    <option value="dunkel-kontrast">{{ t("geraet.dunkel_kontrast") }}</option>
+    {% if eigene_schemata %}
+    <optgroup label="{{ t("farbschema.eigene") }}">
+      {% for s in eigene_schemata %}<option value="eigen-{{ s.id }}">{{ s.name }}</option>{% endfor %}
+    </optgroup>
+    {% endif %}
+  </select>
+</div>
+
+<div class="card card-narrow">
+  <h2 class="karten-titel">{{ t("geraet.schriftgroesse") }}</h2>
+  <p class="hint">{{ t("geraet.gilt_fuer_jede_seite") }}</p>
+  <label for="font-size-select">{{ t("geraet.schriftgroesse") }}</label>
+  <select id="font-size-select">
+    <option value="klein">{{ t("geraet.klein") }}</option>
+    <option value="normal">{{ t("geraet.normal") }}</option>
+    <option value="gross">{{ t("geraet.gross") }}</option>
+    <option value="sehr-gross">{{ t("geraet.sehr_gross") }}</option>
+  </select>
+</div>
+
+<div class="card card-narrow">
+  <h2 class="karten-titel">{{ t("geraet.inhaltsbreite") }}</h2>
+  <p class="hint">{{ t("geraet.gilt_fuer_jede_seite_2") }}</p>
+  <label for="layout-width-select">{{ t("geraet.breite") }}</label>
+  <select id="layout-width-select">
+    <option value="schmal">{{ t("geraet.schmal") }}</option>
+    <option value="normal">{{ t("geraet.normal") }}</option>
+    <option value="breit">{{ t("geraet.breit") }}</option>
+    <option value="voll">{{ t("geraet.volle_breite") }}</option>
+  </select>
+</div>
+
+{# Language (E-52, E-221). Stored in a cookie instead of localStorage like
+   the settings above: the server has to know the language to deliver the
+   page in it - so choosing one loads the page again, which the hint says
+   beforehand (WCAG 3.2.2). #}
+<div class="card card-narrow">
+  <h2 class="karten-titel">{{ t("sprachwahl.titel") }}</h2>
+  <p class="hint">{{ t("sprachwahl.hinweis") }} {{ t("geraet.sprache_laedt_neu") }}</p>
+  <label for="sprache-select">{{ t("sprachwahl.feld") }}</label>
+  <select id="sprache-select">
+    <option value="" {{ "selected" if not sprache_gewaehlt }}>{{ t("sprachwahl.automatisch") }}</option>
+    {% for s in sprachen %}
+    <option value="{{ s.code }}" lang="{{ s.html }}" {{ "selected" if s.code == sprache_gewaehlt }}>{% if sprache_unvollstaendig(s.code) %}{{ t("sprachwahl.unvollstaendig", name=s.name) }}{% else %}{{ s.name }}{% endif %}</option>
+    {% endfor %}
+  </select>
+</div>
+</div>
+
+{# Own colour schemes (E-282): data of the installation, so with the
+   pencil, the bin and a save button on their own page - choosing one
+   above acts at once, like the rest of this page. #}
+<h2 id="eigene-schemata">{{ t("farbschema.eigene") }}</h2>
+<p class="hint">{{ t("farbschema.eigene_hinweis") }}</p>
+{% if not eigene_schemata %}
+<p class="empty-hint">{{ t("farbschema.noch_keine") }}</p>
+{% else %}
+<ul class="material-tree">
+  {% for s in eigene_schemata %}
+  <li class="material-row">
+    <span class="material-name">
+      <span class="schema-muster" aria-hidden="true">{% for farbe in s.farben %}<span style="background:{{ farbe }}"></span>{% endfor %}</span>
+      {{ s.name }}
+      <span class="product-sub">{{ t("farbschema.text_auf_hintergrund", wert=s.kontrast_text) }}</span>
+    </span>
+    <span class="row-actions">
+      {{ knopf_bearbeiten("/einstellungen/farbschemata/" ~ s.id ~ "/bearbeiten", t("farbschema.bearbeiten_label", name=s.name)) }}
+      {{ knopf_loeschen("/einstellungen/farbschemata/" ~ s.id ~ "/loeschen", t("farbschema.loeschen_label", name=s.name), t("allgemein.loeschen_frage", name=s.name)) }}
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+<p><a class="button" href="/einstellungen/farbschemata/neu">{{ t("allgemein.anlegen") }}</a></p>
+<p id="darstellung-status" class="hint" role="status" aria-live="polite"></p>
+
+<script>
+  // Everything here lives in the localStorage of this browser (per
+  // device), the language in a cookie - not in the database. A choice is
+  // applied and kept at once (E-281), as when loading any page
+  // (base.html, which reads the same keys).
+  (function () {
+    var felder = {
+      theme: document.getElementById("theme-select"),
+      schriftgroesse: document.getElementById("font-size-select"),
+      layoutBreite: document.getElementById("layout-width-select"),
+    };
+    var vorgaben = { theme: "automatisch", schriftgroesse: "normal", layoutBreite: "normal" };
+    // The attribute on <html> that each key sets.
+    var attribute = { theme: "data-theme", schriftgroesse: "data-schriftgroesse", layoutBreite: "data-layout-width" };
+    var status = document.getElementById("darstellung-status");
+    var TEXTE = {{ {
+      "uebernommen": t("geraet.uebernommen"),
+      "speichern_fehler": t("geraet.speichern_fehler")
+    } | tojson }};
+
+    function anwenden(schluessel, wert) {
+      var wurzel = document.documentElement;
+      if (schluessel === "theme" && wert === "automatisch") {
+        wurzel.removeAttribute("data-theme");
+      } else {
+        wurzel.setAttribute(attribute[schluessel], wert);
+      }
+    }
+
+    Object.keys(felder).forEach(function (schluessel) {
+      var wert = vorgaben[schluessel];
+      try {
+        wert = localStorage.getItem(schluessel) || vorgaben[schluessel];
+      } catch (e) {}
+      felder[schluessel].value = wert;
+      if (felder[schluessel].value !== wert) {
+        // a value the list no longer has - an own scheme that was deleted
+        felder[schluessel].value = vorgaben[schluessel];
+        try { localStorage.removeItem(schluessel); } catch (e) {}
+        anwenden(schluessel, vorgaben[schluessel]);
+      }
+      felder[schluessel].addEventListener("change", function () {
+        var neu = felder[schluessel].value;
+        anwenden(schluessel, neu);
+        try {
+          localStorage.setItem(schluessel, neu);
+        } catch (e) {
+          // Shown, but only for this page: without storage the next page
+          // comes in the old look again.
+          status.textContent = TEXTE.speichern_fehler;
+          return;
+        }
+        status.textContent = TEXTE.uebernommen;
+      });
+    });
+
+    // Language: the page has to come again in it. The focus goes back to
+    // the same field afterwards, so the keyboard can step on through the
+    // list (as with the filters that act at once, E-246).
+    var spracheFeld = document.getElementById("sprache-select");
+    try {
+      if (sessionStorage.getItem("fokusSprache")) {
+        sessionStorage.removeItem("fokusSprache");
+        spracheFeld.focus();
+      }
+    } catch (e) {}
+    spracheFeld.addEventListener("change", function () {
+      // One year, like the other settings "until changed".
+      if (spracheFeld.value) {
+        document.cookie = "{{ sprache_cookie_name }}=" + encodeURIComponent(spracheFeld.value) +
+          "; path=/; max-age=31536000; samesite=lax";
+      } else {
+        document.cookie = "{{ sprache_cookie_name }}=; path=/; max-age=0; samesite=lax";
+      }
+      try { sessionStorage.setItem("fokusSprache", "1"); } catch (e) {}
+      location.reload();
+    });
+  })();
+</script>
+{% endblock %}

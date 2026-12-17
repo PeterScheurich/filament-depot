@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_text, farbfeld, status_badge, zelle_restmenge with context %}
+{% from "_nfc_leser.html" import nfc_leser_hilfen, nfc_leser_skript with context %}
+{% block title %}{{ t("rollen.seitentitel") }}{% endblock %}
+{% block content %}
+{# Every single roll with its place (E-238): the answer to "where is the
+   matching roll?". Built from existing parts only - table, text search and
+   filters that act at once as on the label page (E-170). #}
+<div class="page-actions">
+  <h1>{{ t("rollen.titel") }}</h1>
+  <div class="bestand-aktionen">
+    <a class="button" href="/rollen/neu">{{ t("aktion.rolle_erfassen") }}</a>
+    {# "Tag lesen" (E-288): a roll with a tag in hand, which one is it?
+       Reads one tag and opens its roll page - on the PC by the USB helper,
+       on the phone by Web NFC. Changes nothing, so no data-aendern. #}
+    {% if nfc_aktiv %}<button type="button" id="tag-lesen-knopf">{{ t("modul.nfc.lesen.knopf") }}</button>{% endif %}
+  </div>
+</div>
+{% if nfc_aktiv %}
+<p id="tag-hinweis" class="hint"></p>
+{{ nfc_leser_hilfen() }}
+{% endif %}
+<p class="hint">{{ t("rollen.hinweis") }}</p>
+
+{% if not irgendeine_rolle %}
+<p class="empty-hint">{{ t("rollen.noch_keine_rolle") }}</p>
+{% else %}
+{# One bar as on the stock page (.filter-bar): search, material, used-up
+   rolls. Material and the check box reload the list at once; the search
+   text travels along ("q") so it is still there afterwards. #}
+<form method="get" class="filter-bar" id="rollen-filter-form" role="search" data-sofort>
+  <label for="rollen-suche" class="sr-only">{{ t("rollen.suchen") }}</label>
+  <input type="search" id="rollen-suche" name="q" value="{{ suchtext }}" class="tabellen-suche"
+         aria-describedby="rollen-suche-hinweis"
+         placeholder="{{ t("rollen.suchen_platzhalter") }}" autocomplete="off">
+  <select name="material" aria-label="{{ t("rollen.material") }}">
+    <option value="">{{ t("rollen.alle_materialien") }}</option>
+    {% for eintrag in basis_materialien %}
+    <option value="{{ eintrag.id }}" {{ "selected" if eintrag.id == material_gewaehlt }}>{{ eintrag.name }}</option>
+    {% endfor %}
+  </select>
+  {% if nfc_aktiv %}
+  <select name="tag" aria-label="{{ t("begriffe.tag") }}">
+    <option value="">{{ t("rollen.tag_alle") }}</option>
+    <option value="mit" {{ "selected" if tag_filter == "mit" }}>{{ t("rollen.tag_mit") }}</option>
+    <option value="ohne" {{ "selected" if tag_filter == "ohne" }}>{{ t("rollen.tag_ohne") }}</option>
+  </select>
+  {% endif %}
+  {% if lager_irgendwo_aktiv %}
+  <select name="lager" aria-label="{{ t("begriffe.lager") }}">
+    <option value="">{{ t("rollen.lager_alle") }}</option>
+    <option value="ohne" {{ "selected" if lager_filter == "ohne" }}>{{ t("rollen.lager_ohne") }}</option>
+    {% for wert, name in lager_auswahl %}
+    <option value="{{ wert }}" {{ "selected" if lager_filter == wert }}>{{ name }}</option>
+    {% endfor %}
+  </select>
+  {% endif %}
+  <label class="filter-haken"><input type="checkbox" name="verbraucht" value="1" {{ "checked" if verbraucht }}> {{ t("rollen.auch_verbrauchte") }}</label>
+  <noscript><button type="submit">{{ t("allgemein.filtern") }}</button></noscript>
+</form>
+<p id="rollen-suche-hinweis" class="hint">{{ t("rollen.eingabe_hinweis") }}</p>
+
+{% if not items %}
+<p class="empty-hint">
+  {% if material_gewaehlt or tag_filter or lager_filter %}{{ t("rollen.keine_mit_material") }}
+  <a href="/rollen{{ "?verbraucht=1" if verbraucht }}">{{ t("rollen.alle_zeigen") }}</a>
+  {% else %}{{ t("rollen.nur_verbrauchte") }}{% endif %}
+</p>
+{% else %}
+<p id="rollen-kein-treffer" class="empty-hint" role="status" hidden>
+  {{ t("rollen.kein_treffer") }}
+  <a href="/bestand-zusammenfassung">{{ t("rollen.zur_zusammenfassung") }}</a>
+</p>
+<div class="table-scroll">
+<table class="stock-table" id="rollen-tabelle">
+  <thead>
+    <tr>
+      <th scope="col"></th>
+      <th scope="col" data-sort="text">{{ t("begriffe.sorte") }}</th>
+      <th scope="col" data-sort="number" class="zahl">{{ t("begriffe.id") }}</th>
+      <th scope="col" data-sort="text">{{ t("begriffe.material") }}</th>
+      <th scope="col" data-sort="text">{{ t("begriffe.status") }}</th>
+      <th scope="col" data-sort="text">{{ t("begriffe.standort") }}</th>
+      {% if lager_irgendwo_aktiv %}<th scope="col" data-sort="text">{{ t("begriffe.lager") }}</th>{% endif %}
+      <th scope="col" data-sort="number" class="zahl">{{ t("begriffe.restmenge") }}</th>
+      {% if nfc_aktiv %}<th scope="col" data-sort="number">{{ t("begriffe.tag") }}</th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for item in items %}
+    {% set sorte = item.product.anzeigename %}
+    <tr>
+      <td class="cell-lead">{{ farbfeld(item.product.color_hex) }}</td>
+      <td data-label="{{ t("begriffe.sorte") }}"><a class="ziel-24" href="/rollen/{{ item.id }}?zurueck={{ zurueck | urlencode }}" aria-label="{{ t("rollen.rolle_oeffnen", nummer=item.id, sorte=sorte) }}">{{ sorte }}</a></td>
+      <td data-label="{{ t("begriffe.id") }}" data-sort-value="{{ item.id }}" class="zahl">#{{ item.id }}</td>
+      <td data-label="{{ t("begriffe.material") }}">{{ material_von(item).name if material_von(item) else "–" }}</td>
+      <td data-label="{{ t("begriffe.status") }}">{{ status_badge(item.status) }}</td>
+      <td data-label="{{ t("begriffe.standort") }}">{{ item.location.name }}</td>
+      {% if lager_irgendwo_aktiv %}<td data-label="{{ t("begriffe.lager") }}">{{ item.storage.name if item.storage else "–" }}</td>{% endif %}
+      {{ zelle_restmenge(item) }}
+      {% if nfc_aktiv %}<td data-label="{{ t("begriffe.tag") }}" data-sort-value="{{ 1 if item.id in mit_tag else 0 }}" class="feld-status-kompakt">{{ zustand("haken", t("status.tag_zugewiesen")) if item.id in mit_tag else zustand("offen", t("status.tag_fehlt")) }}</td>{% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<script src="/static/tabellen_suche.js?v={{ js_version }}"></script>
+<script>
+  // Text search over the rows already loaded (E-170, shared script
+  // E-294). Enter opens the only roll left - e.g. after typing "#12".
+  TabellenSuche.einrichten({
+    feld: document.getElementById("rollen-suche"),
+    zeilen: document.querySelectorAll("#rollen-tabelle tbody tr"),
+    keinTreffer: document.getElementById("rollen-kein-treffer"),
+    formular: document.getElementById("rollen-filter-form"),
+  });
+</script>
+{% endif %}
+{% endif %}
+
+{% if nfc_aktiv %}
+{{ nfc_leser_skript() }}
+<script>
+  // "Tag lesen" (E-288): read one tag, ask the server which roll it
+  // belongs to (/tags/finden) and open that roll's page. Reading uses the
+  // shared NfcLeser (E-278); "dauerlesen" is stopped after the first tag,
+  // so the USB helper keeps waiting until a tag comes or the person stops.
+  (function () {
+    var knopf = document.getElementById("tag-lesen-knopf");
+    var hinweis = document.getElementById("tag-hinweis");
+    // The way back is this list as it stands now - the search text is
+    // written into the address while typing (tabellen_suche.js).
+    function zurueck() { return location.pathname + location.search; }
+    var TEXTE = Object.assign({}, window.NFC_TEXTE, {{ {
+      "knopf": t("modul.nfc.lesen.knopf"),
+      "abbrechen": t("modul.nfc.lesen.abbrechen"),
+      "abgebrochen": t("modul.nfc.lesen.abgebrochen"),
+      "oeffne": t("modul.nfc.lesen.oeffne"),
+      "unbekannt": t("modul.nfc.lesen.unbekannt"),
+      "unbekannt_ohne_id": t("modul.nfc.lesen.unbekannt_ohne_id"),
+      "andere_installation": t("modul.nfc.lesen.andere_installation"),
+      "fehler": t("modul.nfc.lesen.fehler"),
+      "fehler_lesen": t("rolle.fehler_meldung")
+    } | tojson }});
+    function text(name, werte) { return NfcLeser.text(TEXTE, name, werte); }
+
+    function nachschlagen(tagId, adresse) {
+      return NfcLeser.tagFinden(tagId, adresse, TEXTE.fehler)
+        .then(function (daten) {
+          if (daten.status === "rolle") {
+            hinweis.textContent = TEXTE.oeffne;
+            location.href = daten.pfad + "?zurueck=" + encodeURIComponent(zurueck());
+            return;
+          }
+          if (daten.status === "andere_installation") {
+            hinweis.textContent = text("andere_installation", { adresse: daten.adresse });
+          } else if (daten.tag_id) {
+            hinweis.textContent = text("unbekannt", { tag_id: daten.tag_id });
+          } else {
+            hinweis.textContent = TEXTE.unbekannt_ohne_id;
+          }
+        })
+        .catch(function () { hinweis.textContent = TEXTE.fehler; });
+    }
+
+    function bereit(weg) {
+      // One tag is enough: reading stops at the first one.
+      NfcLeser.knopfSteuern({
+        weg: weg, knopf: knopf, hinweis: hinweis,
+        startText: TEXTE.knopf, stoppText: TEXTE.abbrechen,
+        beiTag: function (tagId, adresse, steuerung) {
+          steuerung.stoppen(false);
+          nachschlagen(tagId, adresse);
+        },
+        beiFehler: function (fehler) {
+          hinweis.textContent = text("fehler_lesen", { meldung: fehler.message });
+        },
+        beimStopp: function (vonHand) {
+          if (vonHand) hinweis.textContent = TEXTE.abgebrochen;
+        },
+      });
+    }
+
+    NfcLeser.einrichten({ knopf: knopf, hinweis: hinweis, texte: TEXTE, bereit: bereit });
+  })();
+</script>
+{% endif %}
+{% endblock %}

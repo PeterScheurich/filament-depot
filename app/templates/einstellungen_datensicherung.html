@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, verweis with context %}
+{% block title %}{{ t("datensicherung.seitentitel") }}{% endblock %}
+{% block content %}
+{{ zurueck("/einstellungen", t("menue.einstellungen")) }}
+<h1>{{ t("datensicherung.datensicherung") }}</h1>
+
+{% if fehler %}<p class="error-hint">{{ fehler }}</p>{% endif %}
+{% if erfolg %}<p class="hint">{{ erfolg }}</p>{% endif %}
+{# After an import with tags (E-295): they still carry the old address. #}
+{% if tags and nfc_aktiv %}
+<p class="hint">{{ th("datensicherung.tags_umschreiben", anzahl=tags, link=verweis("/tags/umschreiben", t("modul.nfc.umschreiben.titel"))) }}</p>
+{% endif %}
+{# The password of a mailbox is not in the backup file (O-77). #}
+{% if postfaecher and mail_posteingang_aktiv %}
+<p class="hint">{{ th("datensicherung.postfach_kennwoerter", anzahl=postfaecher, link=verweis("/einstellungen/posteingang", t("modul.mail_posteingang.postfach.titel_liste"))) }}</p>
+{% endif %}
+
+<p class="hint">{{ t("datensicherung.sqlite_backup_datei_kopieren") }}</p>
+{# Without an admin account everything stays visible and is locked, with
+   the reason above it (E-259) - the file holds accounts and API tokens.
+   The server refuses export and import anyway (admin_erforderlich). #}
+{% if not ist_admin %}
+<p class="sperr-grund" id="sperr-grund-admin">{{ t("datensicherung.nur_admin") }}</p>
+{% endif %}
+<div class="cards-row">
+<div class="card card-narrow">
+  <h2 class="karten-titel">{{ t("datensicherung.export") }}</h2>
+  <p class="hint">{{ t("datensicherung.alle_daten_als_json") }}</p>
+  {% if ist_admin %}
+  <a class="button" href="/einstellungen/export">{{ t("datensicherung.jetzt_exportieren") }}</a>
+  {% else %}
+  <a class="button gesperrt" role="link" aria-disabled="true" aria-describedby="sperr-grund-admin">{{ t("datensicherung.jetzt_exportieren") }}</a>
+  {% endif %}
+</div>
+{% if leer %}
+<div class="card card-narrow">
+  <h2 class="karten-titel">{{ t("datensicherung.import") }}</h2>
+  <p class="hint">{{ t("datensicherung.nur_in_eine_leere") }}</p>
+  <form method="post" action="/einstellungen/import" enctype="multipart/form-data" class="form">
+    <label for="sicherungsdatei">{{ t("datensicherung.sicherungsdatei") }}</label>
+    {% set gesperrt = ' disabled aria-describedby="sperr-grund-admin"' | safe if not ist_admin else "" %}
+    <input type="file" id="sicherungsdatei" name="datei" accept="application/json" required{{ gesperrt }}>
+    <button type="submit"{{ gesperrt }}>{{ t("datensicherung.importieren") }}</button>
+  </form>
+</div>
+{% else %}
+{# Data is there: a backup replaces it (E-309) - after the question, and
+   the app copies the data as it is first. #}
+<div class="card card-narrow">
+  <h2 class="karten-titel">{{ t("datensicherung.wiederherstellen") }}</h2>
+  <p>{{ t("datensicherung.wiederherstellen_text") }}</p>
+  <form method="post" action="/einstellungen/wiederherstellen" enctype="multipart/form-data" class="form"
+        data-rueckfrage="{{ t("datensicherung.wiederherstellen_frage") }}">
+    {% set gesperrt = ' disabled aria-describedby="sperr-grund-admin"' | safe if not ist_admin else "" %}
+    <label for="wiederherstellen-datei">{{ t("datensicherung.sicherungsdatei") }}</label>
+    <input type="file" id="wiederherstellen-datei" name="datei" accept="application/json" required{{ gesperrt }}>
+    <button type="submit"{{ gesperrt }}>{{ t("datensicherung.wiederherstellen") }}</button>
+  </form>
+</div>
+{% endif %}
+</div>
+{% endblock %}

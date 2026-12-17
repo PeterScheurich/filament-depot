@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck with context %}
+{% block title %}{{ t("stammdaten.seitentitel") }}{% endblock %}
+{% block content %}
+{{ zurueck("/einstellungen", t("menue.einstellungen")) }}
+<h1>{{ t("begriffe.stammdaten") }}</h1>
+<p class="hint">{{ t("stammdaten.gilt_fuer_alle_geraete") }}</p>
+
+<div class="kacheln">
+  <a class="kachel" href="/standorte">
+    <strong>{{ t("standorte.standorte") }}</strong>
+    <span>{{ t("stammdaten.orte_an_denen_filament") }}</span>
+  </a>
+  <a class="kachel" href="/lager">
+    <strong>{{ t("begriffe.lager") }}</strong>
+    <span>{{ t("stammdaten.kisten_oder_faecher_innerhalb") }}</span>
+  </a>
+  <a class="kachel" href="/hersteller">
+    <strong>{{ t("hersteller.titel") }}</strong>
+    <span>{{ t("stammdaten.z_b_bambu_lab") }}</span>
+  </a>
+  <a class="kachel" href="/materialien">
+    <strong>{{ t("materialien.materialien") }}</strong>
+    <span>{{ t("stammdaten.basismaterialien_wie_pla_und") }}</span>
+  </a>
+  <a class="kachel" href="/spulentypen">
+    <strong>{{ t("spulentypen.spulentypen") }}</strong>
+    <span>{{ t("stammdaten.leergewicht_je_spulenform") }}</span>
+  </a>
+  <a class="kachel" href="/sorten">
+    <strong>{{ t("begriffe.sorten") }}</strong>
+    <span>{{ t("stammdaten.das_sortenverzeichnis") }}</span>
+  </a>
+</div>
+{% endblock %}

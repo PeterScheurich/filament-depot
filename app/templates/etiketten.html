@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}{{ t("modul.etikettendruck.etiketten.seitentitel") }}{% endblock %}
+{% block content %}
+<h1>{{ t("modul.etikettendruck.etiketten.titel_mit_tags") if nfc_aktiv else t("modul.etikettendruck.etiketten.etiketten") }}</h1>
+<p class="hint">{{ t("modul.etikettendruck.etiketten.was_nach_dem_anlegen") }}</p>
+{% if nfc_aktiv %}<p><a href="/tags/umschreiben">{{ t("modul.nfc.umschreiben.link") }}</a></p>{% endif %}
+
+{% if nfc_aktiv and etikettendruck_aktiv %}
+<form method="get" class="card card-narrow" id="etiketten-filter-form" data-sofort>
+  <input type="hidden" name="eingestellt" value="1">
+  <label><input type="checkbox" name="ohne_tag" value="1" {{ "checked" if ohne_tag }}> {{ t("modul.etikettendruck.etiketten.ohne_nfc_tag") }}</label>
+  <label><input type="checkbox" name="ohne_etikett" value="1" {{ "checked" if ohne_etikett }}> {{ t("modul.etikettendruck.etiketten.ohne_gedrucktes_etikett") }}</label>
+  <noscript><button type="submit">{{ t("allgemein.filtern") }}</button></noscript>
+</form>
+{% endif %}
+
+{% if not items %}
+<p class="empty-hint">
+  {% if not ohne_tag and not ohne_etikett %}{{ t("modul.etikettendruck.etiketten.kein_filter_ausgewaehlt") }}
+  {% else %}{{ t("modul.etikettendruck.etiketten.nichts_offen_alles_abgearbeitet") }}{% endif %}
+</p>
+{% else %}
+<form id="etiketten-form">
+  <label for="etiketten-suche" class="sr-only">{{ t("modul.etikettendruck.etiketten.suchen") }}</label>
+  <input type="search" id="etiketten-suche" class="tabellen-suche"
+         placeholder="{{ t("modul.etikettendruck.etiketten.suchen_sorte_standort_id") }}" autocomplete="off">
+  <p id="etiketten-kein-treffer" class="empty-hint" hidden>{{ t("modul.etikettendruck.etiketten.kein_treffer_fuer_diese") }}</p>
+  {% if etikettendruck_aktiv and etikett_offen_ids %}
+  {# Same pair of buttons as on the page of the found mails. They act on
+     the rows shown, like everything else on this page (E-241). #}
+  <div class="auswahl-leiste">
+    <button type="button" id="alle-auswaehlen">{{ t("modul.etikettendruck.etiketten.alle_auswaehlen") }}</button>
+    <button type="button" id="alle-abwaehlen">{{ t("modul.etikettendruck.etiketten.alle_abwaehlen") }}</button>
+  </div>
+  {% endif %}
+  <div class="table-scroll">
+  <table class="stock-table">
+    <thead>
+      <tr>
+        <th scope="col"></th>
+        <th scope="col" data-sort="number" class="zahl">{{ t("begriffe.id") }}</th>
+        <th scope="col" data-sort="text">{{ t("begriffe.sorte") }}</th>
+        <th scope="col" data-sort="text">{{ t("begriffe.standort") }}</th>
+        <th scope="col">{{ t("begriffe.spule") }}</th>
+        {% if nfc_aktiv %}<th scope="col">{{ t("begriffe.tag") }}</th>{% endif %}
+        {% if etikettendruck_aktiv %}<th scope="col">{{ t("begriffe.etikett") }}</th>{% endif %}
+        <th scope="col"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td class="cell-lead">
+          {% if item.id in etikett_offen_ids %}
+          <label class="ziel-44"><input type="checkbox" name="item_ids" value="{{ item.id }}" checked aria-label="{{ t("modul.etikettendruck.etiketten.rolle_auswaehlen", nummer=item.id) }}"></label>
+          {% endif %}
+        </td>
+        <td data-label="{{ t("begriffe.id") }}" data-sort-value="{{ item.id }}" class="feld-id-kompakt zahl">#{{ item.id }}</td>
+        <td data-label="{{ t("begriffe.sorte") }}" class="feld-sorte-kompakt">{{ item.product.anzeigename }}</td>
+        <td data-label="{{ t("begriffe.standort") }}" class="feld-standort-kompakt">{{ item.location.name }}</td>
+        <td data-label="{{ t("begriffe.spule") }}" class="feld-status-kompakt">{% if item.supply_type.value == "spool" %}{{ zustand("haken", t("begriffe.spule")) }}{% else %}<span class="sr-only">{{ t("begriffe.nachfuellung") }}</span>{% endif %}</td>
+        {% if nfc_aktiv %}
+        <td data-label="{{ t("begriffe.tag") }}" class="feld-status-kompakt">{{ zustand("offen", t("status.tag_fehlt")) if item.id in tag_fehlt_ids else zustand("haken", t("status.tag_zugewiesen")) }}</td>
+        {% endif %}
+        {% if etikettendruck_aktiv %}
+        <td data-label="{{ t("begriffe.etikett") }}" class="feld-status-kompakt">{{ zustand("offen", t("status.etikett_offen_name")) if item.id in etikett_offen_ids else zustand("haken", t("status.etikett_gedruckt_name")) }}</td>
+        {% endif %}
+        <td><a href="/rollen/{{ item.id }}">{{ t("modul.etikettendruck.etiketten.rolle_oeffnen") }}</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
+  {% if etikettendruck_aktiv and etikett_offen_ids %}
+  {# Says what the buttons below act on - the selection is otherwise not
+     visible as a whole, least of all while a search hides rows. #}
+  <p id="auswahl-stand" class="hint" role="status" aria-live="polite"></p>
+  <div class="page-actions etiketten-actions">
+    <button type="submit" class="braucht-auswahl" formaction="/etiketten/export.csv" formmethod="get">{{ t("modul.etikettendruck.etiketten.als_csv_exportieren") }}</button>
+    <button type="submit" class="braucht-auswahl" formaction="/etiketten/export.xlsx" formmethod="get">{{ t("modul.etikettendruck.etiketten.als_excel_exportieren") }}</button>
+    <button type="submit" class="braucht-auswahl" formaction="/etiketten/als-gedruckt" formmethod="post">{{ t("modul.etikettendruck.etiketten.ausgewaehlte_als_gedruckt_markiere") }}</button>
+  </div>
+  {% endif %}
+</form>
+
+<script src="/static/tabellen_suche.js?v={{ js_version }}"></script>
+<script>
+  // Pure text filter over the list that is already loaded (E-170) - with
+  // 50+ open rolls the filament in the hand should be findable by
+  // keyword (sort, location or ID), without having to search by ID or
+  // entry order (feedback from Peter, 2026-11-26). Purely client side,
+  // since the whole list is in the DOM anyway - no server roundtrip per
+  // keystroke needed.
+  //
+  // Only the rows shown count (E-241): a row the search hides must not
+  // be exported or marked as printed, although its check box is still
+  // ticked (Peter, 2026-11-28: five rows shown, all labels were marked).
+  // A hidden row's check box is therefore switched off - the browser does
+  // not send a disabled field - and keeps its tick for when the row is
+  // shown again.
+  (function () {
+    var suchfeld = document.getElementById("etiketten-suche");
+    if (!suchfeld) return;
+    var zeilen = document.querySelectorAll("#etiketten-form .stock-table tbody tr");
+    var keinTreffer = document.getElementById("etiketten-kein-treffer");
+    var stand = document.getElementById("auswahl-stand");
+    var STAND_TEXT = {{ t("modul.etikettendruck.etiketten.auswahl_stand") | tojson }};
+
+    function hakenVon(zeile) {
+      return zeile.querySelector('input[name="item_ids"]');
+    }
+
+    // Check boxes of the rows shown - what the buttons act on.
+    function angezeigteHaken() {
+      var haken = [];
+      zeilen.forEach(function (zeile) {
+        var feld = hakenVon(zeile);
+        if (feld && !zeile.hidden) haken.push(feld);
+      });
+      return haken;
+    }
+
+    function standZeigen() {
+      if (!stand) return;
+      var haken = angezeigteHaken();
+      var gewaehlt = haken.filter(function (feld) { return feld.checked; }).length;
+      stand.textContent = Texte.fuellen(STAND_TEXT, { anzahl: gewaehlt, gesamt: haken.length });
+      // Nothing selected: the buttons would do nothing - say so by
+      // greying them out instead of letting the click go nowhere.
+      document.querySelectorAll(".braucht-auswahl").forEach(function (knopf) {
+        knopf.disabled = gewaehlt === 0;
+      });
+    }
+
+    function alleSetzen(gewaehlt) {
+      angezeigteHaken().forEach(function (feld) { feld.checked = gewaehlt; });
+      standZeigen();
+    }
+
+    document.getElementById("etiketten-form").addEventListener("change", standZeigen);
+    var alleAn = document.getElementById("alle-auswaehlen");
+    var alleAb = document.getElementById("alle-abwaehlen");
+    if (alleAn) alleAn.addEventListener("click", function () { alleSetzen(true); });
+    if (alleAb) alleAb.addEventListener("click", function () { alleSetzen(false); });
+
+    // The search itself is shared (E-294); here a hidden row's check box
+    // is switched off as well. Applied at once, so that what is shown and
+    // what counts never differ.
+    TabellenSuche.einrichten({
+      feld: suchfeld,
+      zeilen: zeilen,
+      keinTreffer: keinTreffer,
+      jeZeile: function (zeile, treffer) {
+        var feld = hakenVon(zeile);
+        if (feld) feld.disabled = !treffer;
+      },
+      danach: standZeigen,
+    });
+  })();
+</script>
+{% endif %}
+{% endblock %}

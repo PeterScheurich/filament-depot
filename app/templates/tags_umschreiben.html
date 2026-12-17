@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck with context %}
+{% from "_nfc_leser.html" import nfc_leser_hilfen, nfc_leser_skript with context %}
+{% block title %}{{ t("modul.nfc.umschreiben.seitentitel") }}{% endblock %}
+{% block content %}
+{# Rewrite tags after a move to another address (E-295). Every tag keeps
+   its ID and its roll; only the address on it becomes the one of this
+   installation. Reading goes on until stopped, like in the inventory. #}
+{{ zurueck("/etiketten", t("modul.etikettendruck.etiketten.titel_mit_tags")) }}
+<h1>{{ t("modul.nfc.umschreiben.titel") }}</h1>
+<p>{{ t("modul.nfc.umschreiben.wozu") }}</p>
+{# The address as this browser sees it (behind the reverse proxy the
+   server itself does not know it) - the same one "Tag schreiben" uses. #}
+<p class="hint">{{ t("modul.nfc.umschreiben.adresse") }} <code id="umschreiben-adresse"></code></p>
+
+<div class="inventur-lesen">
+  <div class="inventur-lesen-zeile">
+    {# data-aendern: writes tags - locked for an account that may only read (base.html). #}
+    <button type="button" id="umschreiben-knopf" data-aendern>{{ t("modul.nfc.umschreiben.starten") }}</button>
+  </div>
+  <p id="tag-hinweis" class="hint"></p>
+  {{ nfc_leser_hilfen() }}
+  <p id="umschreiben-stand" class="inventur-stand" role="status"></p>
+  <ul id="tag-protokoll" class="tag-protokoll"></ul>
+</div>
+
+{{ nfc_leser_skript() }}
+<script>
+  (function () {
+    var knopf = document.getElementById("umschreiben-knopf");
+    var hinweis = document.getElementById("tag-hinweis");
+    var protokoll = document.getElementById("tag-protokoll");
+    var stand = document.getElementById("umschreiben-stand");
+    var TEXTE = Object.assign({}, window.NFC_TEXTE, {{ {
+      "starten": t("modul.nfc.umschreiben.starten"),
+      "beenden": t("modul.nfc.umschreiben.beenden"),
+      "beendet": t("modul.nfc.umschreiben.beendet"),
+      "umgeschrieben": t("modul.nfc.umschreiben.umgeschrieben"),
+      "aktuell": t("modul.nfc.umschreiben.aktuell"),
+      "unbekannt": t("modul.nfc.lesen.unbekannt"),
+      "unbekannt_ohne_id": t("modul.nfc.lesen.unbekannt_ohne_id"),
+      "andere_installation": t("modul.nfc.lesen.andere_installation"),
+      "fehler": t("modul.nfc.lesen.fehler"),
+      "fehler_schreiben": t("modul.nfc.umschreiben.fehler_schreiben"),
+      "fehler_lesen": t("rolle.fehler_meldung"),
+      "stand": t("modul.nfc.umschreiben.stand")
+    } | tojson }});
+    function text(name, werte) { return NfcLeser.text(TEXTE, name, werte); }
+    document.getElementById("umschreiben-adresse").textContent = location.origin;
+
+    var zaehler = { umgeschrieben: 0, aktuell: 0, uebersprungen: 0 };
+    function standZeigen() { stand.textContent = text("stand", zaehler); }
+
+    function melden(meldung) {
+      var zeile = document.createElement("li");
+      zeile.textContent = meldung;
+      protokoll.insertBefore(zeile, protokoll.firstChild);
+      hinweis.textContent = meldung;
+    }
+
+    // One tag: ask which roll it is on; write the address of this
+    // installation unless it already carries exactly that. Returns a
+    // promise, so reading goes on only after writing (nfc_leser.js).
+    function behandeln(weg, tagId, adresse) {
+      if (!tagId) {
+        zaehler.uebersprungen++;
+        melden(TEXTE.unbekannt_ohne_id);
+        standZeigen();
+        return Promise.resolve();
+      }
+      return NfcLeser.tagFinden(tagId, adresse, TEXTE.fehler)
+        .then(function (daten) {
+          if (daten.status !== "rolle") {
+            zaehler.uebersprungen++;
+            melden(text(daten.status in TEXTE ? daten.status : "fehler", { tag_id: tagId, adresse: daten.adresse }));
+            return;
+          }
+          var ziel = location.origin + daten.pfad;
+          var werte = { nummer: daten.nummer, sorte: daten.sorte, tag_id: tagId };
+          if (adresse === ziel) {
+            zaehler.aktuell++;
+            melden(text("aktuell", werte));
+            return;
+          }
+          return weg.schreiben(ziel, tagId)
+            .then(function () {
+              zaehler.umgeschrieben++;
+              melden(text("umgeschrieben", werte));
+            })
+            .catch(function (fehler) {
+              zaehler.uebersprungen++;
+              melden(text("fehler_schreiben", { nummer: daten.nummer, meldung: fehler.message }));
+            });
+        })
+        .catch(function () {
+          zaehler.uebersprungen++;
+          melden(TEXTE.fehler);
+        })
+        .then(standZeigen);
+    }
+
+    function bereit(weg) {
+      NfcLeser.knopfSteuern({
+        weg: weg, knopf: knopf, hinweis: hinweis,
+        startText: TEXTE.starten, stoppText: TEXTE.beenden,
+        beimStart: standZeigen,
+        beiTag: function (tagId, adresse) { return behandeln(weg, tagId, adresse); },
+        beiFehler: function (fehler) {
+          melden(text("fehler_lesen", { meldung: fehler.message }));
+        },
+        // A final error keeps its message in the hint.
+        beimStopp: function (vonHand) {
+          if (vonHand) hinweis.textContent = TEXTE.beendet;
+        },
+      });
+    }
+
+    NfcLeser.einrichten({ knopf: knopf, hinweis: hinweis, texte: TEXTE, bereit: bereit });
+  })();
+</script>
+{% endblock %}

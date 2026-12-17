@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="{{ html_lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ t("allgemein.app_name") }}{% endblock %}</title>
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="icon" type="image/png" href="/static/icons/favicon.png">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#bf5a18">
+  <!-- "Add to home screen" then starts the app without the browser bar,
+       with its own icon instead of a generic browser symbol (A-53/A-54,
+       E-32). iOS does not read the web app manifest reliably for this, so
+       the Apple-specific meta tags are added as well. -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Filament">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script>
+    // Layout width and theme are stored per device and set before the
+    // first render, so the page does not flash briefly in the wrong look.
+    (function () {
+      try {
+        var savedWidth = localStorage.getItem("layoutBreite");
+        if (savedWidth) {
+          document.documentElement.setAttribute("data-layout-width", savedWidth);
+        }
+        var savedTheme = localStorage.getItem("theme");
+        if (savedTheme && savedTheme !== "automatisch") {
+          document.documentElement.setAttribute("data-theme", savedTheme);
+        }
+        var savedFontSize = localStorage.getItem("schriftgroesse");
+        if (savedFontSize) {
+          document.documentElement.setAttribute("data-schriftgroesse", savedFontSize);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/style.css?v={{ css_version }}">
+  {# Default location of this device, used by several pages (O-92). #}
+  <script src="/static/standard_standort.js?v={{ js_version }}"></script>
+  <script src="/static/texte.js?v={{ js_version }}"></script>
+  <script src="/static/stammdaten.js?v={{ js_version }}"></script>
+  {% if nfc_aktiv %}<script src="/static/nfc_helfer.js?v={{ js_version }}"></script>{% endif %}
+  {# Own colour schemes (E-282): one rule each, html[data-theme="eigen-<id>"],
+     built only from validated colours (app/core/farbschema.py). #}
+  {% if eigene_schemata %}<style id="eigene-schemata-regeln">{% for s in eigene_schemata %}{{ s.css | safe }}{% endfor %}</style>{% endif %}
+  {# No script or style is loaded from another server (E-219): a page of
+     this app works without internet, and nobody outside learns that it was
+     opened. The browser check fails if a page calls out again. #}
+</head>
+<body>
+  {# First stop of the keyboard on every page: past the menu, straight to
+     the content (WCAG 2.4.1). Only visible while it has the focus. #}
+  <a class="sprunglink" href="#inhalt">{{ t("allgemein.zum_inhalt") }}</a>
+  <header class="app-header">
+    <div class="app-header-inner {{ self.main_class() }}">
+      <div class="app-header-titel">
+        {# The sign of the app instead of its name (E-261): a drawing in
+           the colour of the text, so it fits both themes by itself. It
+           leads to the start page; the name is its tooltip and what a
+           screen reader says. #}
+        <a class="app-zeichen" href="/" title="{{ t("menue.startseite") }}" aria-label="{{ t("menue.startseite") }}">{{ symbol("app") }}</a>
+        {% if umgebungs_label %}<span class="umgebungs-hinweis">{{ umgebungs_label }}</span>{% endif %}
+        {% if nfc_aktiv %}<span id="nfc-status-badge" class="nfc-status-badge" hidden></span>{% endif %}
+      </div>
+      {# The entry of the area one is in is marked (E-267): bold and
+         underlined, and named for screen readers - "page" on the page of
+         the entry itself, "true" on a page below it. data-text keeps the
+         entry as wide as its bold form, so the menu does not move. #}
+      {% set hier = request.url.path %}
+      {% macro eintrag(adresse, text) %}<a href="{{ adresse }}" data-text="{{ text }}"{% if menue_aktiv == adresse %} aria-current="{{ "page" if hier == adresse else "true" }}"{% endif %}>{{ text }}</a>{% endmacro %}
+      <nav>
+        {{ eintrag("/", t("menue.bestand")) }}
+        {{ eintrag("/rollen", t("menue.rollen")) }}
+        {{ eintrag("/wareneingang", t("menue.wareneingang")) }}
+        {# Menu entries of the modules that are switched on - each module
+           declares its own (E-214), nothing is listed here by hand. #}
+        {% for punkt in modul_menue %}{{ eintrag(punkt.adresse, t(punkt.text)) }}
+        {% endfor %}
+        {% if angemeldeter_benutzer %}
+        <span class="hint">{{ angemeldeter_benutzer.username }}</span>
+        <form method="post" action="/abmelden" class="inline-button-form">
+          <button type="submit" class="icon-nav-link" title="{{ t("menue.abmelden") }}" aria-label="{{ t("menue.abmelden") }}">{{ symbol("abmelden") }}</button>
+        </form>
+        {% endif %}
+        <a href="/hilfe"{% if menue_aktiv == "/hilfe" %} aria-current="{{ "page" if hier == "/hilfe" else "true" }}"{% endif %} class="icon-nav-link" title="{{ t("menue.hilfe") }}" aria-label="{{ t("menue.hilfe") }}">{{ symbol("hilfe") }}</a>
+        <a href="/einstellungen"{% if menue_aktiv == "/einstellungen" %} aria-current="{{ "page" if hier == "/einstellungen" else "true" }}"{% endif %} class="icon-nav-link" title="{{ t("menue.einstellungen") }}" aria-label="{{ t("menue.einstellungen") }}">{{ symbol("einstellungen") }}</a>
+      </nav>
+    </div>
+  </header>
+  <main id="inhalt" tabindex="-1" class="{% block main_class %}content-narrow{% endblock %}">
+    {% if nur_lesen %}
+    {# The reason for everything the script at the end of this file locks
+       for an account that may only read (E-259). Shown by that script as
+       soon as it has locked something on the page. #}
+    <p class="sperr-grund" id="sperr-grund-konto" hidden>{{ t("modul.anmeldung.fehler.nur_lesen") }}</p>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <script>
+    // Save bar (E-247, .speichern-leiste in style.css): inside a form it
+    // says "not saved yet" as soon as something in that form was changed.
+    // The form is still only saved by its button.
+    (function () {
+      var text = {{ t("allgemein.ungespeichert") | tojson }};
+      document.querySelectorAll("form .speichern-leiste").forEach(function (leiste) {
+        var status = leiste.querySelector("[role=status]");
+        function melden() {
+          leiste.classList.add("ungespeichert");
+          if (status) status.textContent = text;
+        }
+        var form = leiste.closest("form");
+        form.addEventListener("change", melden);
+        form.addEventListener("input", melden);
+      });
+    })();
+  </script>
+  {# Read out with every control of a filter that acts at once (see the
+     script below): the page reloads when the choice changes. #}
+  <span id="filter-sofort-hinweis" hidden>{{ t("allgemein.filter_sofort") }}</span>
+  <script>
+    // Filters that act at once (E-246): narrowing down what is shown in
+    // the app's own data needs no button. A form marked with data-sofort
+    // reloads the page as soon as one of its selects or check boxes
+    // changes. Afterwards the focus is back on the same control and the
+    // page at the same place - so the keyboard keeps its position, also
+    // when a list is stepped through with the arrow keys. Saving is never
+    // done this way; that always takes a button.
+    (function () {
+      var MERKER = "filter-sofort";
+      var FELDER = "select, input[type=checkbox]";
+      document.querySelectorAll("form[data-sofort]").forEach(function (form) {
+        form.querySelectorAll(FELDER).forEach(function (feld) {
+          var schon = feld.getAttribute("aria-describedby");
+          feld.setAttribute("aria-describedby", (schon ? schon + " " : "") + "filter-sofort-hinweis");
+        });
+        // Back to this page with the browser's back button, the browser
+        // puts back the choice made last before leaving - but the list
+        // comes with the filter of the address. Then "PLA" was shown as
+        // chosen above a list with all materials (Peter, 2026-12-12). So
+        // the controls are set back to what the server sent along with
+        // the list. The search text is left alone: it acts in the page
+        // and is applied again there (tabellen_suche.js).
+        function wieDieListe() {
+          Array.prototype.forEach.call(form.elements, function (feld) {
+            if (feld.tagName === "SELECT") {
+              var vorgabe = Array.prototype.filter.call(feld.options, function (o) { return o.defaultSelected; });
+              if (feld.multiple) {
+                Array.prototype.forEach.call(feld.options, function (o) { o.selected = o.defaultSelected; });
+              } else {
+                feld.selectedIndex = vorgabe.length ? vorgabe[0].index : 0;
+              }
+            } else if (feld.type === "checkbox" || feld.type === "radio") {
+              feld.checked = feld.defaultChecked;
+            } else if (feld.type === "hidden") {
+              feld.value = feld.defaultValue;
+            }
+          });
+        }
+        // The browser puts its old choice back only after the scripts of
+        // the page have run, so this waits for "pageshow" - which also
+        // comes when the page was kept whole in the browser's memory.
+        window.addEventListener("pageshow", wieDieListe);
+        form.addEventListener("change", function (ereignis) {
+          var feld = ereignis.target;
+          if (!feld.matches(FELDER)) return;
+          try {
+            sessionStorage.setItem(MERKER, JSON.stringify({
+              pfad: location.pathname, name: feld.name, y: window.scrollY,
+            }));
+          } catch (fehler) { /* without storage the filter still works */ }
+          form.submit();
+        });
+      });
+      try {
+        var merker = JSON.parse(sessionStorage.getItem(MERKER) || "null");
+        sessionStorage.removeItem(MERKER);
+        if (merker && merker.pfad === location.pathname) {
+          window.scrollTo(0, merker.y);
+          var feld = Array.prototype.filter.call(
+            document.querySelectorAll("form[data-sofort] select, form[data-sofort] input[type=checkbox]"),
+            function (kandidat) { return kandidat.name === merker.name; }
+          )[0];
+          if (feld) feld.focus({ preventScroll: true });
+        }
+      } catch (fehler) { /* nothing to restore */ }
+    })();
+  </script>
+  <script>
+    // Saving always happens explicitly by a button, never "on the side"
+    // (standard requirement, uniform operating pattern). Browsers send a
+    // form with only one button even without a click - by the Enter key in
+    // a text field, and on a smartphone also by the "Next"/"Done" key of
+    // the virtual keyboard, which does not always trigger a recognisable
+    // Enter key event (feedback from Peter, 2026-11-13 and 2026-11-14: a
+    // sort or roll was created before the button was pressed). So do not
+    // catch single keys, but only allow the sending itself when the button
+    // was really clicked/tapped. Only forms with data-enter-submit (pure
+    // filters, without side effects) are excepted.
+    //
+    // Question before something that cannot be undone (E-248): a form with
+    // data-rueckfrage="..." asks that question first and is only sent
+    // after a yes. Every deleting and everything else that has no way
+    // back carries it; nothing else does (tests/test_rueckfrage.py).
+    document.querySelectorAll("form").forEach(function (form) {
+      if (form.hasAttribute("data-enter-submit")) return;
+      var bewusstAusgeloest = false;
+      // Not only descendants in the DOM (form.querySelectorAll), but also
+      // buttons that are tied to it by form="..." outside the <form>
+      // element (E-203: a row is spread over several table cells for
+      // this) - knopf.form resolves that the way the browser does.
+      document.querySelectorAll('button[type="submit"], input[type="submit"], button:not([type])').forEach(function (knopf) {
+        if (knopf.form !== form) return;
+        knopf.addEventListener("click", function () {
+          bewusstAusgeloest = true;
+        });
+      });
+      form.addEventListener("submit", function (event) {
+        if (!bewusstAusgeloest) {
+          event.preventDefault();
+        } else if (form.dataset.rueckfrage && !window.confirm(form.dataset.rueckfrage)) {
+          event.preventDefault();
+        }
+        bewusstAusgeloest = false;
+      });
+    });
+  </script>
+  <script>
+    // Sortable table columns (E-90), for every .stock-table with
+    // data-sort on each header cell. Operation (click on <th>) is kept
+    // apart from the actual sort function on purpose, so a future mobile
+    // operation (e.g. a "Sort by" selection instead of a click on the
+    // header row, which is invisible in the card layout, E-48, anyway) can
+    // call the same function without rebuilding the sorting (Peter,
+    // 2026-11-14: desktop only for now, but prepare for it).
+    (function () {
+      function wertVonZelle(zelle, typ) {
+        if (!zelle) return typ === "number" ? -Infinity : "";
+        var roh = zelle.dataset.sortValue !== undefined
+          ? zelle.dataset.sortValue
+          : zelle.textContent.trim();
+        if (typ === "number") {
+          var zahl = parseFloat(roh.replace(",", "."));
+          return isNaN(zahl) ? -Infinity : zahl;
+        }
+        return roh.trim().toLowerCase();
+      }
+
+      function sortiereTabelle(table, spaltenindex, typ, aufsteigend) {
+        var tbody = table.tBodies[0];
+        if (!tbody) return;
+        var zeilen = Array.prototype.slice.call(tbody.rows);
+        zeilen.sort(function (a, b) {
+          var za = wertVonZelle(a.cells[spaltenindex], typ);
+          var zb = wertVonZelle(b.cells[spaltenindex], typ);
+          if (za < zb) return aufsteigend ? -1 : 1;
+          if (za > zb) return aufsteigend ? 1 : -1;
+          return 0;
+        });
+        zeilen.forEach(function (zeile) { tbody.appendChild(zeile); });
+      }
+
+      document.querySelectorAll(".stock-table").forEach(function (table) {
+        var kopfzellen = table.querySelectorAll("thead th[data-sort]");
+        kopfzellen.forEach(function (th) {
+          th.setAttribute("aria-sort", "none");
+          th.classList.add("sortierbar");
+          th.setAttribute("tabindex", "0");
+          th.setAttribute("role", "button");
+          function sortierenAusloesen() {
+            var spaltenindex = Array.prototype.indexOf.call(th.parentElement.children, th);
+            var aufsteigend = th.getAttribute("aria-sort") !== "ascending";
+            kopfzellen.forEach(function (andere) { andere.setAttribute("aria-sort", "none"); });
+            th.setAttribute("aria-sort", aufsteigend ? "ascending" : "descending");
+            sortiereTabelle(table, spaltenindex, th.dataset.sort, aufsteigend);
+          }
+          th.addEventListener("click", sortierenAusloesen);
+          th.addEventListener("keydown", function (event) {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              sortierenAusloesen();
+            }
+          });
+        });
+      });
+    })();
+  </script>
+  <script>
+    // Back bar during the first steps (E-148): whoever left the checklist
+    // on /hilfe by a step link sees a way back at the top of every page -
+    // also after saving, which is exactly when it is needed (feedback from
+    // Peter, 2026-11-17). Disappears when all steps are done or by the ✕.
+    (function () {
+      var aktiv = false;
+      try {
+        aktiv = sessionStorage.getItem("ersteSchritte") === "1";
+      } catch (e) {}
+      if (!aktiv || location.pathname === "/hilfe") return;
+
+      var leiste = document.createElement("div");
+      leiste.className = "erste-schritte-leiste";
+      var link = document.createElement("a");
+      link.href = "/hilfe#erste-schritte";
+      // Texts in the language of the page (E-221).
+      var TEXTE = {{ {
+        "zurueck": t("erste_schritte_leiste.zurueck"),
+        "zurueck_mit_stand": t("erste_schritte_leiste.zurueck_mit_stand"),
+        "alle_erledigt": t("erste_schritte_leiste.alle_erledigt"),
+        "ausblenden_titel": t("erste_schritte_leiste.ausblenden_titel"),
+        "ausblenden": t("erste_schritte_leiste.ausblenden"),
+      } | tojson }};
+      link.textContent = TEXTE.zurueck;
+      var schliessen = document.createElement("button");
+      schliessen.type = "button";
+      schliessen.className = "icon-button";
+      schliessen.textContent = "✕";
+      schliessen.title = TEXTE.ausblenden_titel;
+      schliessen.setAttribute("aria-label", TEXTE.ausblenden);
+      schliessen.addEventListener("click", function () {
+        try {
+          sessionStorage.removeItem("ersteSchritte");
+        } catch (e) {}
+        leiste.remove();
+      });
+      leiste.appendChild(link);
+      leiste.appendChild(schliessen);
+      document.querySelector("main").prepend(leiste);
+
+      fetch("/hilfe/stand")
+        .then(function (antwort) {
+          return antwort.ok && !antwort.redirected ? antwort.json() : null;
+        })
+        .then(function (stand) {
+          if (!stand) return;
+          if (stand.erledigt >= stand.gesamt) {
+            link.textContent = TEXTE.alle_erledigt;
+            try {
+              sessionStorage.removeItem("ersteSchritte");
+            } catch (e) {}
+          } else {
+            link.textContent = Texte.fuellen(TEXTE.zurueck_mit_stand,
+              { erledigt: stand.erledigt, gesamt: stand.gesamt });
+          }
+        })
+        .catch(function () {});
+    })();
+  </script>
+  <script>
+    // Page parts delivered later (E-146): an element with data-nachladen
+    // first shows only a loading hint and is replaced as soon as the given
+    // address has answered - so the rest of the page does not have to wait
+    // for slow extra content (e.g. catalog suggestions). If loading fails,
+    // the hint simply disappears; the page is fully usable without the
+    // extra part too.
+    document.querySelectorAll("[data-nachladen]").forEach(function (platzhalter) {
+      fetch(platzhalter.dataset.nachladen)
+        .then(function (antwort) {
+          // redirected: e.g. an expired login - then do not insert the
+          // login page into the middle of this page.
+          if (!antwort.ok || antwort.redirected) throw new Error();
+          return antwort.text();
+        })
+        .then(function (html) { platzhalter.outerHTML = html; })
+        .catch(function () { platzhalter.remove(); });
+    });
+  </script>
+  <script>
+    // "+1 Rolle" (E-93/E-98): generic for every .schnell-rolle-form on the
+    // page - a single one on the sort view, one per row in the sort list
+    // (Peter, 2026-11-14: "+1 Rolle" should also work where no stock
+    // exists yet and "+" next to the stock therefore does not help).
+    // Without a default location set (Einstellungen → Vorbelegung) the
+    // needed value is missing; then rather jump to the normal entry page
+    // than guess.
+    document.querySelectorAll(".schnell-rolle-form").forEach(function (formular) {
+      formular.addEventListener("submit", function (event) {
+        var standard = StandardStandort.lesen();
+        if (!standard) {
+          event.preventDefault();
+          var produktId = formular.querySelector('input[name="product_id"]').value;
+          location.href = "/rollen/neu?product_id=" + encodeURIComponent(produktId) + "&hinweis=standort_fehlt";
+          return;
+        }
+        formular.querySelector(".schnell-rolle-standort").value = standard;
+      });
+    });
+  </script>
+  {% if nfc_aktiv %}
+  <script>
+    // NFC status badge in the header (O-38/E-174, feedback from Peter,
+    // 2026-11-26): on every page one sees at a glance whether reading/
+    // writing by NFC would be possible right now - Web NFC (smartphone) or
+    // the local USB helper (PC). On "nicht verfügbar" a click gives the
+    // same restart way as on the roll page - disabled meanwhile and
+    // checked again automatically afterwards, instead of being stuck in
+    // the old state until the next reload (feedback from Peter,
+    // 2026-11-26).
+    (function () {
+      var badge = document.getElementById("nfc-status-badge");
+      if (!badge) return;
+
+      // Address and status request of the helper: nfc_helfer.js.
+      var NEUSTART_PRUEF_INTERVALL_MS = 1500;
+      var NEUSTART_MAX_VERSUCHE = 14; // about 21 seconds
+      // Texts in the language of the page (E-221).
+      var TEXTE = {{ {
+        "bereit_smartphone": t("nfc_kennzeichen.bereit_smartphone"),
+        "bereit_usb": t("nfc_kennzeichen.bereit_usb"),
+        "nicht_verfuegbar": t("nfc_kennzeichen.nicht_verfuegbar"),
+        "braucht_https": t("nfc_kennzeichen.braucht_https"),
+        "braucht_https_hinweis": t("nfc_kennzeichen.braucht_https_hinweis"),
+        "wird_gestartet": t("nfc_kennzeichen.wird_gestartet"),
+        "starten_hinweis": t("nfc_kennzeichen.starten_hinweis"),
+        "nicht_freigegeben": t("nfc_kennzeichen.nicht_freigegeben"),
+        "veraltet": t("nfc_kennzeichen.veraltet"),
+        "einstellungen_hinweis": t("nfc_kennzeichen.einstellungen_hinweis"),
+      } | tojson }};
+
+      // Every state starts clean: a state that was a link or a button
+      // before must not leave its role, hint or click behind.
+      function zeigen(text, klasse) {
+        badge.removeAttribute("role");
+        badge.removeAttribute("tabindex");
+        badge.title = "";
+        badge.onclick = null;
+        badge.onkeydown = null;
+        badge.textContent = text;
+        badge.className = "nfc-status-badge" + (klasse ? " " + klasse : "");
+        badge.hidden = false;
+      }
+
+      // The helper runs, but cannot help yet: this address is not
+      // released, or an old version is still running. Starting it again
+      // would not change that - the badge leads to its settings page,
+      // where the release button and the download are (feedback from
+      // Peter, 2026-12-13: the release after the update was not obvious).
+      function alsEinstellungsLinkZeigen(text) {
+        zeigen(text, "nicht-bereit");
+        badge.title = TEXTE.einstellungen_hinweis;
+        badge.setAttribute("role", "link");
+        badge.setAttribute("tabindex", "0");
+        badge.onclick = function () { location.href = "/einstellungen/nfc-pc-helfer"; };
+        badge.onkeydown = function (event) {
+          if (event.key === "Enter") location.href = "/einstellungen/nfc-pc-helfer";
+        };
+      }
+
+      // One answer of the helper (or its failure) shown on the badge.
+      function helferAntwortZeigen(daten, fehler) {
+        if (NfcHelfer.nichtFreigegeben(fehler)) return alsEinstellungsLinkZeigen(TEXTE.nicht_freigegeben);
+        if (daten && NfcHelfer.veraltet(daten)) return alsEinstellungsLinkZeigen(TEXTE.veraltet);
+        if (daten && daten.bereit) return zeigen(TEXTE.bereit_usb, "bereit");
+        alsNichtVerfuegbarZeigen();
+      }
+
+      function alsNichtVerfuegbarZeigen() {
+        zeigen(TEXTE.nicht_verfuegbar, "nicht-bereit");
+        badge.title = TEXTE.starten_hinweis;
+        badge.setAttribute("role", "button");
+        badge.setAttribute("tabindex", "0");
+        badge.onclick = neuStarten;
+        badge.onkeydown = function (event) {
+          if (event.key === "Enter" || event.key === " ") neuStarten(event);
+        };
+      }
+
+      // Callable from other scripts on the same page (e.g. the roll page,
+      // rolle.html), so the header badge notices when the state changes
+      // there - both used to check independently of each other, and after
+      // a successful restart via the roll page the badge stayed on the old
+      // state (feedback from Peter, 2026-11-26).
+      window.nfcBadgeAktualisieren = function (daten) {
+        helferAntwortZeigen(daten, null);
+      };
+
+      var helferPruefen = NfcHelfer.status;
+
+      function neuStarten(event) {
+        event.preventDefault();
+        // What follows is the answer to this click: announce it (O-71).
+        badge.setAttribute("aria-live", "polite");
+        location.href = "nfc-pc-helfer:start";
+        zeigen(TEXTE.wird_gestartet, "wird-gestartet");
+        badge.removeAttribute("role");
+        badge.removeAttribute("tabindex");
+        badge.onclick = null;
+        badge.onkeydown = null;
+        var versuch = 0;
+        (function pruefenSchleife() {
+          versuch++;
+          helferPruefen()
+            .then(function (daten) {
+              if (daten.bereit || NfcHelfer.veraltet(daten)) {
+                helferAntwortZeigen(daten, null);
+              } else if (versuch < NEUSTART_MAX_VERSUCHE) {
+                setTimeout(pruefenSchleife, NEUSTART_PRUEF_INTERVALL_MS);
+              } else {
+                alsNichtVerfuegbarZeigen();
+              }
+            })
+            .catch(function (fehler) {
+              if (NfcHelfer.nichtFreigegeben(fehler)) {
+                helferAntwortZeigen(null, fehler);
+              } else if (versuch < NEUSTART_MAX_VERSUCHE) {
+                setTimeout(pruefenSchleife, NEUSTART_PRUEF_INTERVALL_MS);
+              } else {
+                alsNichtVerfuegbarZeigen();
+              }
+            });
+        })();
+      }
+
+      if ("NDEFReader" in window) {
+        zeigen(TEXTE.bereit_smartphone, "bereit");
+        return;
+      }
+
+      // Android phone, but the page was not opened via https: the browser
+      // then hides Web NFC completely. Name the reason instead of "not
+      // available" (O-82). The USB helper is no way out on a phone, so
+      // the badge leads to the help instead of trying to start it.
+      // The same condition is used on the roll page (rolle.html).
+      if (!window.isSecureContext && /Android/i.test(navigator.userAgent)) {
+        zeigen(TEXTE.braucht_https, "nicht-bereit");
+        badge.title = TEXTE.braucht_https_hinweis;
+        badge.setAttribute("role", "link");
+        badge.setAttribute("tabindex", "0");
+        badge.onclick = function () { location.href = "/hilfe/module"; };
+        badge.onkeydown = function (event) {
+          if (event.key === "Enter") location.href = "/hilfe/module";
+        };
+        return;
+      }
+
+      helferPruefen()
+        .then(function (daten) { helferAntwortZeigen(daten, null); })
+        .catch(function (fehler) { helferAntwortZeigen(null, fehler); });
+    })();
+  </script>
+  {% endif %}
+  <script>
+    // Way back (E-262): the link at the top of a page (macro `zurueck`)
+    // leads to where one came from, named like that page. The page itself
+    // only knows the fixed level above it - that stays the target when the
+    // page was opened directly. Where one came from is what the browser
+    // reports as the page before, remembered per page as long as the tab
+    // is open. Two things are not "coming from there" and leave it as it
+    // was: arriving after a form of the page before was sent (saving
+    // leads back here), and arriving by the back link itself (otherwise
+    // two pages would point at each other). Both marks are used up on the
+    // very next page, whether it has a back link or not - before, a mark
+    // left on a page without one (Bestand) misled the next page
+    // (Peter, 2026-12-01: "Rolle erfassen" led back to the help).
+    (function () {
+      var NAME = "seitenname:";
+      var BENUTZT = "zurueck-benutzt";      // path the back link led to
+      var GESENDET = "formular-gesendet";   // path of the page whose form was sent
+      var hier = location.pathname;
+      var benutzt = null;
+      var gesendet = null;
+      try {
+        benutzt = sessionStorage.getItem(BENUTZT);
+        gesendet = sessionStorage.getItem(GESENDET);
+        sessionStorage.removeItem(BENUTZT);
+        sessionStorage.removeItem(GESENDET);
+        // Every page notes its own name, so a link back to it can say it.
+        var ueberschrift = document.querySelector("main h1");
+        if (ueberschrift) sessionStorage.setItem(NAME + hier, ueberschrift.textContent.trim());
+      } catch (fehler) { /* without storage the fixed level stays */ }
+      // Runs after the guard on every form (it is registered later and on
+      // the document): only a form that really goes is noted.
+      document.addEventListener("submit", function (ereignis) {
+        if (ereignis.defaultPrevented) return;
+        try { sessionStorage.setItem(GESENDET, hier); } catch (fehler) { /* nothing to note */ }
+      });
+
+      var link = document.querySelector(".zurueck-link a");
+      if (!link) return;
+      var MERKER = "herkunft:" + hier;
+      var herkunft = null;
+      var name = null;
+      try {
+        var davor = null;
+        try { davor = new URL(document.referrer); } catch (fehler) { /* opened directly */ }
+        if (!davor || davor.origin !== location.origin) {
+          sessionStorage.removeItem(MERKER);
+        } else if (davor.pathname !== hier && benutzt !== hier && gesendet !== davor.pathname) {
+          sessionStorage.setItem(MERKER, davor.pathname + davor.search);
+        }
+        herkunft = sessionStorage.getItem(MERKER);
+        if (herkunft) name = sessionStorage.getItem(NAME + herkunft.split("?")[0]);
+      } catch (fehler) { /* without storage the fixed level stays */ }
+      link.addEventListener("click", function () {
+        try { sessionStorage.setItem(BENUTZT, new URL(link.href).pathname); } catch (fehler) { /* the link still works */ }
+      });
+      if (!herkunft) return;
+      if (name) {
+        link.textContent = "← " + name;
+      } else if (herkunft.split("?")[0] !== new URL(link.href).pathname) {
+        // The name of the fixed level only fits when that is where one came from.
+        link.textContent = "← " + {{ t("allgemein.zurueck") | tojson }};
+      }
+      link.setAttribute("href", herkunft);
+    })();
+  </script>
+  {% if nur_lesen %}
+  <script>
+    // Account "Nur lesen" (E-259): what exists but is not allowed stays
+    // visible and is locked, and the reason stands at the top of the page.
+    // Decided in one place by the kind of the control, like the server
+    // does it by the kind of the request (E-237, nur_lesen_sperre) - not
+    // page by page, so a page added later is covered by itself:
+    //   - a button that sends a form by POST (everything that changes
+    //     something), and the fields of a form that can no longer be sent;
+    //   - a link into a form: its address ends in /neu or /bearbeiten, or
+    //     it carries data-aendern;
+    //   - a button marked data-aendern that changes something by script.
+    // Stays the last script of the page: it has to see what the scripts
+    // before it have set up. Without scripts nothing is locked and the
+    // server answers "Nicht erlaubt" as before.
+    (function () {
+      var OFFEN = {{ nur_lesen_offen | tojson }};
+      var grund = document.getElementById("sperr-grund-konto");
+      var MARKE = "data-konto-gesperrt";
+
+      function merken(element) {
+        element.setAttribute(MARKE, "");
+        var schon = element.getAttribute("aria-describedby");
+        element.setAttribute("aria-describedby", (schon ? schon + " " : "") + grund.id);
+        grund.hidden = false;
+      }
+
+      function feldSperren(feld) {
+        if (feld.hasAttribute(MARKE) || feld.type === "hidden") return;
+        feld.disabled = true;
+        merken(feld);
+      }
+
+      // A link cannot be disabled: without an address it leads nowhere
+      // and is no stop for the keyboard, like a locked button.
+      function verweisSperren(verweis) {
+        if (verweis.hasAttribute(MARKE)) return;
+        verweis.removeAttribute("href");
+        verweis.setAttribute("role", "link");
+        verweis.setAttribute("aria-disabled", "true");
+        verweis.classList.add("gesperrt");
+        merken(verweis);
+      }
+
+      function pfad(adresse) {
+        return new URL(adresse, location.href).pathname;
+      }
+
+      // Does this button send its form by POST to an address that is not
+      // open to such an account?
+      function aendert(knopf, form) {
+        var methode = knopf.getAttribute("formmethod") || form.getAttribute("method") || "get";
+        if (methode.toLowerCase() !== "post") return false;
+        var ziel = knopf.getAttribute("formaction") || form.getAttribute("action") || location.href;
+        return OFFEN.indexOf(pfad(ziel)) === -1;
+      }
+
+      function formSperren(form) {
+        var felder = Array.prototype.slice.call(form.elements);
+        var absender = felder.filter(function (feld) { return feld.type === "submit"; });
+        var offen = absender.filter(function (knopf) { return !aendert(knopf, form); });
+        absender.forEach(function (knopf) {
+          if (aendert(knopf, form)) feldSperren(knopf);
+        });
+        // Nothing left to send this form with: its fields are locked too.
+        // A form with a button that only reads (export, filter) keeps them.
+        var ganz = absender.length ? offen.length === 0 : aendert(form, form);
+        if (ganz) felder.forEach(feldSperren);
+      }
+
+      function sperren(wurzel) {
+        if (wurzel.matches && wurzel.matches("form")) formSperren(wurzel);
+        wurzel.querySelectorAll("form").forEach(formSperren);
+        wurzel.querySelectorAll("button[data-aendern]").forEach(feldSperren);
+        wurzel.querySelectorAll("a[href]").forEach(function (verweis) {
+          if (verweis.hasAttribute("data-aendern") || /\/(neu|bearbeiten)$/.test(pfad(verweis.href))) {
+            verweisSperren(verweis);
+          }
+        });
+      }
+
+      sperren(document.body);
+
+      // Other scripts switch buttons on again (after a selection, after a
+      // check) and parts of a page arrive later (data-nachladen): what is
+      // locked for the account stays locked, what arrives is locked too.
+      new MutationObserver(function (aenderungen) {
+        aenderungen.forEach(function (aenderung) {
+          if (aenderung.type === "attributes") {
+            var feld = aenderung.target;
+            if (feld.hasAttribute(MARKE) && "disabled" in feld && !feld.disabled) feld.disabled = true;
+          } else {
+            aenderung.addedNodes.forEach(function (knoten) {
+              if (knoten.nodeType === 1) sperren(knoten);
+            });
+          }
+        });
+      }).observe(document.body, {
+        attributes: true, attributeFilter: ["disabled"], childList: true, subtree: true,
+      });
+    })();
+  </script>
+  {% endif %}
+</body>
+</html>

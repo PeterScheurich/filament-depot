@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck with context %}
+{% block title %}{{ titel }} – {{ t("menue.hilfe") }} – {{ t("allgemein.app_name") }}{% endblock %}
+{% block content %}
+{{ zurueck("/hilfe", t("menue.hilfe")) }}
+{# The content comes from the Markdown files in the repository
+   (app/hilfe/), not from user input - so it is inserted without
+   escaping. #}
+<div class="hilfe-text">
+  {{ inhalt | safe }}
+</div>
+{% endblock %}

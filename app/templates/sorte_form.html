@@ -1,0 +1,482 @@
+{% extends "base.html" %}
+{% from "_macros.html" import verweis, speichern_leiste, zurueck, modul_angebot with context %}
+{% block title %}{{ heading }} – {{ t("allgemein.app_name") }}{% endblock %}
+{% block content %}
+{# Started from "Rolle erfassen" (E-292): the way back leads there. #}
+{% if weiter %}{{ zurueck(weiter, t("aktion.rolle_erfassen")) }}
+{% else %}{{ zurueck(("/sorten/" ~ product.id) if product else "/sorten", t("begriffe.sorte") if product else t("begriffe.sorten")) }}{% endif %}
+<h1>{{ heading }}</h1>
+
+{% if not product and not vorausgefuellt %}
+{% if katalog_aktiv %}
+<h2>{{ t("sorte_form.aus_dem_katalog_uebernehmen") }}</h2>
+<div class="card card-narrow">
+  <p class="hint">{{ t("sorte_form.spart_tipparbeit_liefert_farbcode") }}</p>
+  <a class="button" href="/katalog{{ ('?weiter=' ~ (weiter | urlencode)) if weiter }}">{{ t("sorte_form.katalog_durchsuchen") }}</a>
+</div>
+
+<div class="oder-trenner"><span>{{ t("sorte_form.oder") }}</span></div>
+
+<h2>{{ t("sorte_form.manuell_erfassen") }}</h2>
+<p class="hint">{{ t("sorte_form.fuer_filamente_die_es") }}</p>
+{% else %}
+{# Catalog off: offer it before the form (E-270). #}
+{{ modul_angebot("katalog", "/sorten/neu") }}
+{% endif %}
+{% endif %}
+
+{% if katalog_fehler %}
+<p class="error-hint">{{ katalog_fehler }}</p>
+{% endif %}
+
+{% if dubletten %}
+<p class="error-hint">{{ tn("sorte_form.gibt_bereits", dubletten|length) }}
+  {% for treffer in dubletten %}<a href="/sorten/{{ treffer.id }}" target="_blank" rel="noopener">{{ treffer.anzeigename }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+  {{ t("sorte_form.vermutlich_dieselbe_farbe_nur") }}</p>
+{% endif %}
+
+{% if vorausgefuellt and vorausgefuellt.quelle_bezeichnung %}
+<p class="hint">{{ t("sorte_form.uebernommen_aus", quelle=vorausgefuellt.quelle_bezeichnung, hersteller=vorausgefuellt.quelle_hersteller, material=vorausgefuellt.quelle_material) }}</p>
+{% endif %}
+{% if vorausgefuellt and not vorausgefuellt.manufacturer_id %}
+<p class="error-hint">{{ th("sorte_form.hersteller_fehlt", name=vorausgefuellt.quelle_hersteller,
+    link=verweis("/hersteller?vorschlag=" ~ (vorausgefuellt.quelle_hersteller | urlencode), t("sorte_form.mit_diesem_namen_anlegen"), neuer_tab=true)) }}</p>
+{% endif %}
+{% if vorausgefuellt and not vorausgefuellt.material_id %}
+<p class="error-hint">{{ th("sorte_form.material_fehlt", name=vorausgefuellt.quelle_material,
+    link=verweis("/materialien?vorschlag=" ~ (vorausgefuellt.quelle_material | urlencode), t("sorte_form.mit_diesem_namen_anlegen"), neuer_tab=true)) }}</p>
+{% endif %}
+
+<form method="post" action="{{ action }}" class="form" id="sorte-form">
+  {% if weiter %}<input type="hidden" name="weiter" value="{{ weiter }}">{% endif %}
+  {% if dubletten %}
+  <input type="hidden" name="dublette_bestaetigt" value="1">
+  {% endif %}
+  {% if vorausgefuellt and vorausgefuellt.katalog_id %}
+  <input type="hidden" name="katalog_id" value="{{ vorausgefuellt.katalog_id }}">
+  {% elif product and product.catalog_ref %}
+  <input type="hidden" name="katalog_id" value="{{ product.catalog_ref }}">
+  {% endif %}
+  <p id="stammdaten-aktualisierung-hinweis" class="hint" role="status" hidden>{{ t("sorte_form.hersteller_material_werden_aktuali") }}</p>
+  <label for="manufacturer_id">{{ t("begriffe.hersteller") }}</label>
+  {% if manufacturers %}
+  <select id="manufacturer_id" name="manufacturer_id" required>
+    <option value="" disabled {{ "selected" if not (product and product.manufacturer_id) and not (vorausgefuellt and vorausgefuellt.manufacturer_id) }}>{{ t("allgemein.bitte_waehlen") }}</option>
+    {% for manufacturer in manufacturers %}
+    <option value="{{ manufacturer.id }}" {{ "selected" if (product and product.manufacturer_id == manufacturer.id) or (vorausgefuellt and vorausgefuellt.manufacturer_id == manufacturer.id) }}>{{ manufacturer.name }}</option>
+    {% endfor %}
+  </select>
+  <a href="/hersteller" target="_blank" rel="noopener" class="add-missing-link">{{ t("sorte_form.fehlt_einer_hersteller_verwalten") }}</a>
+  {% else %}
+  <p class="empty-hint">{{ th("sorte_form.kein_hersteller", link=verweis("/hersteller", t("sorte_form.erst_einen_anlegen_neuer"), neuer_tab=true)) }}</p>
+  {% endif %}
+
+  <label for="name">{{ t("begriffe.name") }}</label>
+  <input type="text" id="name" name="name" required placeholder="{{ t("sorte_form.z_b_pla_basic") }}"
+         value="{{ vorausgefuellt.name if vorausgefuellt else (product.name if product else '') }}">
+
+  <label for="material_id">{{ t("begriffe.material") }}</label>
+  {% if material_groups %}
+  <select id="material_id" name="material_id" required>
+    <option value="" disabled {{ "selected" if not (detail and detail.material_id) and not (vorausgefuellt and vorausgefuellt.material_id) }}>{{ t("allgemein.bitte_waehlen") }}</option>
+    {% for group in material_groups %}
+    <optgroup label="{{ group.base.name }}">
+      <option value="{{ group.base.id }}" {{ "selected" if (detail and detail.material_id == group.base.id) or (vorausgefuellt and vorausgefuellt.material_id == group.base.id) }}>{{ group.base.name }}</option>
+      {% for variant in group.variants %}
+      <option value="{{ variant.id }}" {{ "selected" if (detail and detail.material_id == variant.id) or (vorausgefuellt and vorausgefuellt.material_id == variant.id) }}>{{ variant.name }}</option>
+      {% endfor %}
+    </optgroup>
+    {% endfor %}
+  </select>
+  <a href="/materialien" target="_blank" rel="noopener" class="add-missing-link">{{ t("sorte_form.fehlt_eins_materialien_verwalten") }}</a>
+  {% else %}
+  <p class="empty-hint">{{ th("sorte_form.kein_material", link=verweis("/materialien", t("sorte_form.erst_eins_anlegen_neuer"), neuer_tab=true)) }}</p>
+  {% endif %}
+
+  <label for="color_name">{{ t("sorte_form.farbe_name") }}</label>
+  <input type="text" id="color_name" name="color_name" required placeholder="{{ t("sorte_form.z_b_schwarz") }}"
+         value="{{ vorausgefuellt.color_name if vorausgefuellt else (product.color_name if product else '') }}">
+
+  {% set ist_mehrfarbig = (product and product.color_hex == mehrfarbig_wert) or (vorausgefuellt and vorausgefuellt.color_hex == mehrfarbig_wert) %}
+  <label><input type="checkbox" id="mehrfarbig" name="mehrfarbig" value="1" {{ "checked" if ist_mehrfarbig }}> {{ t("sorte_form.mehrfarbig") }}</label>
+  <span class="hint">{{ t("sorte_form.statt_einer_farbe_wird") }}</span>
+
+  {% set hat_echte_farbe = (vorausgefuellt and vorausgefuellt.color_hex) or (product and product.color_hex and not ist_mehrfarbig) %}
+  <input type="hidden" id="color_hex_bestaetigt" name="color_hex_bestaetigt" value="{{ '1' if hat_echte_farbe else '' }}">
+  <div id="normale-farbauswahl" {{ "hidden" if ist_mehrfarbig }}>
+    <label for="color_hex">{{ t("sorte_form.farbe_farbfeld") }}</label>
+    <div class="farbfeld-mit-code">
+      <input type="color" id="color_hex" name="color_hex"
+             value="{{ vorausgefuellt.color_hex if vorausgefuellt and vorausgefuellt.color_hex else (product.color_hex if product and product.color_hex and not ist_mehrfarbig else '#808080') }}">
+      <input type="text" id="color_hex_text" aria-label="{{ t("sorte_form.farbcode_als_text") }}" placeholder="{{ t("sorte_form.rrggbb") }}" pattern="^#[0-9A-Fa-f]{6}$"
+             value="{{ vorausgefuellt.color_hex if vorausgefuellt and vorausgefuellt.color_hex else (product.color_hex if product and product.color_hex and not ist_mehrfarbig else '#808080') }}">
+    </div>
+    <span class="hint">{{ t("sorte_form.wird_zum_farbnamen_vorgeschlagen") }}</span>
+    {% if katalog_aktiv %}
+    <div id="katalog-farbe-gewaehlt" class="katalog-farbe-gewaehlt" hidden>
+      <span class="swatch" id="katalog-farbe-gewaehlt-swatch"></span>
+      <span id="katalog-farbe-gewaehlt-name"></span>
+      <button type="button" id="katalog-andere-farbe" class="knopf-als-link">{{ t("sorte_form.farbe_aus_dem_katalog") }}</button>
+    </div>
+    <div id="katalog-farben-bereich">
+      <input type="search" id="katalog-farben-suche" class="katalog-farben-suche"
+             placeholder="{{ t("sorte_form.farben_filtern_z_b") }}" aria-label="{{ t("sorte_form.katalogfarben_filtern") }}">
+      <div id="katalog-farben" class="katalog-farben-liste" aria-live="polite"></div>
+    </div>
+    {% endif %}
+  </div>
+
+  <label for="diameter_mm">{{ t("sorte_form.durchmesser_mm") }}</label>
+  <input type="number" id="diameter_mm" name="diameter_mm" step="0.01" min="0"
+         value="{{ vorausgefuellt.diameter_mm if vorausgefuellt else (detail.diameter_mm if detail else 1.75) }}">
+
+  <label for="net_weight_g">{{ t("sorte_form.nettogewicht_g") }}</label>
+  <input type="number" id="net_weight_g" name="net_weight_g" step="1" min="0"
+         value="{{ vorausgefuellt.net_weight_g if vorausgefuellt else (detail.net_weight_g if detail else 1000) }}">
+
+  <label for="spool_type_id">{{ t("sorte_form.spulentyp_fuer_leergewicht_o") }}</label>
+  <select id="spool_type_id" name="spool_type_id">
+    <option value="">{{ t("sorte_form.kein_spulentyp") }}</option>
+    {% for spulentyp in spulentypen %}
+    <option value="{{ spulentyp.id }}" {{ "selected" if (detail and detail.spool_type_id == spulentyp.id) or (vorausgefuellt and vorausgefuellt.spool_type_id == spulentyp.id) }}>{{ spulentyp.label }} ({{ spulentyp.empty_weight_g }} g)</option>
+    {% endfor %}
+  </select>
+  <a href="/spulentypen" target="_blank" rel="noopener" class="add-missing-link">{{ t("sorte_form.fehlt_einer_spulentypen_verwalten") }}</a>
+  {% if vorausgefuellt and vorausgefuellt.spool_weight and not vorausgefuellt.spool_type_id %}
+  <p class="hint">{{ th("sorte_form.spulentyp_fehlt", gewicht=vorausgefuellt.spool_weight,
+    link=verweis("/spulentypen?gewicht_vorschlag=" ~ vorausgefuellt.spool_weight, t("sorte_form.mit_diesem_gewicht_anlegen"), neuer_tab=true)) }}</p>
+  {% endif %}
+
+  <details class="technische-details"{% if detail and (detail.extruder_temp_min_c or detail.bed_temp_min_c or detail.print_speed_min_mms) %} open{% endif %}>
+    <summary>{{ t("sorte_form.druckparameter_optional") }}</summary>
+    <p class="hint">{{ t("sorte_form.freiwillige_orientierungswerte_nic") }}</p>
+
+    <label for="extruder_temp_min_c">{{ t("sorte_form.duesentemperatur_von_c") }}</label>
+    <input type="number" id="extruder_temp_min_c" name="extruder_temp_min_c" step="1"
+           value="{{ vorausgefuellt.extruder_temp_min_c if vorausgefuellt and vorausgefuellt.extruder_temp_min_c is not none else (detail.extruder_temp_min_c if detail and detail.extruder_temp_min_c is not none else '') }}">
+    <label for="extruder_temp_max_c">{{ t("sorte_form.duesentemperatur_bis_c") }}</label>
+    <input type="number" id="extruder_temp_max_c" name="extruder_temp_max_c" step="1"
+           value="{{ vorausgefuellt.extruder_temp_max_c if vorausgefuellt and vorausgefuellt.extruder_temp_max_c is not none else (detail.extruder_temp_max_c if detail and detail.extruder_temp_max_c is not none else '') }}">
+    {% if detail and detail.druckparameter_quelle and (detail.druckparameter_quelle.extruder_temp_min_c or detail.druckparameter_quelle.extruder_temp_max_c) %}
+    <p class="hint">({{ t("begriffe.aus_katalog") }})</p>
+    {% endif %}
+
+    <label for="bed_temp_min_c">{{ t("sorte_form.betttemperatur_von_c") }}</label>
+    <input type="number" id="bed_temp_min_c" name="bed_temp_min_c" step="1"
+           value="{{ vorausgefuellt.bed_temp_min_c if vorausgefuellt and vorausgefuellt.bed_temp_min_c is not none else (detail.bed_temp_min_c if detail and detail.bed_temp_min_c is not none else '') }}">
+    <label for="bed_temp_max_c">{{ t("sorte_form.betttemperatur_bis_c") }}</label>
+    <input type="number" id="bed_temp_max_c" name="bed_temp_max_c" step="1"
+           value="{{ vorausgefuellt.bed_temp_max_c if vorausgefuellt and vorausgefuellt.bed_temp_max_c is not none else (detail.bed_temp_max_c if detail and detail.bed_temp_max_c is not none else '') }}">
+    {% if detail and detail.druckparameter_quelle and (detail.druckparameter_quelle.bed_temp_min_c or detail.druckparameter_quelle.bed_temp_max_c) %}
+    <p class="hint">({{ t("begriffe.aus_katalog") }})</p>
+    {% endif %}
+
+    <label for="print_speed_min_mms">{{ t("sorte_form.druckgeschwindigkeit_von_mm_s") }}</label>
+    <input type="number" id="print_speed_min_mms" name="print_speed_min_mms" step="1"
+           value="{{ detail.print_speed_min_mms if detail and detail.print_speed_min_mms is not none else '' }}">
+    <label for="print_speed_max_mms">{{ t("sorte_form.druckgeschwindigkeit_bis_mm_s") }}</label>
+    <input type="number" id="print_speed_max_mms" name="print_speed_max_mms" step="1"
+           value="{{ detail.print_speed_max_mms if detail and detail.print_speed_max_mms is not none else '' }}">
+    <p class="hint">{{ t("sorte_form.dafuer_liefert_der_katalog") }}</p>
+  </details>
+
+  <label for="description">{{ t("begriffe.beschreibung") }}</label>
+  <textarea id="description" name="description" rows="3" placeholder="{{ t("sorte_form.eigene_notizen_besonderheiten_druc") }}">{{ product.description if product and product.description else '' }}</textarea>
+
+  {{ speichern_leiste(submit_label) }}
+</form>
+
+<script>
+  // Texts the scripts below put into the page, in the language of the page.
+  var TEXTE = {{ {
+    "aus_katalog_uebernehmen": t("sorte_form.farbe_uebernehmen"),
+    "aktuelle_farbe": t("sorte_form.aktuelle_farbe"),
+    "bitte_waehlen": t("allgemein.bitte_waehlen"),
+    "kein_spulentyp": t("sorte_form.kein_spulentyp")
+  } | tojson }};
+
+  (function () {
+    // "Mehrfarbig" (E-186) replaces the normal color choice with a fixed
+    // rainbow value - the fields behind it are then simply ignored (see
+    // sorte_anlegen/sorte_bearbeiten).
+    var mehrfarbigFeld = document.getElementById("mehrfarbig");
+    var normaleFarbauswahl = document.getElementById("normale-farbauswahl");
+    if (mehrfarbigFeld && normaleFarbauswahl) {
+      mehrfarbigFeld.addEventListener("change", function () {
+        normaleFarbauswahl.hidden = mehrfarbigFeld.checked;
+      });
+    }
+  })();
+
+  (function () {
+    var fallbackHints = {{ color_hints | tojson }};
+    var manufacturerField = document.getElementById("manufacturer_id");
+    var nameField = document.getElementById("color_name");
+    var hexField = document.getElementById("color_hex");
+    var hexTextField = document.getElementById("color_hex_text");
+    var bestaetigtField = document.getElementById("color_hex_bestaetigt");
+    // Always starts as "untouched": the stored value can itself be the
+    // wrong default (see feedback 2026-11-13). Only a deliberate click
+    // into the color field switches the suggestion off for this edit.
+    var hexTouchedByHand = false;
+
+    // The color field and the hex text keep each other up to date
+    // (feedback from Peter, 2026-11-15: the color field alone is hardly
+    // recognisable as a picker, and an exact code cannot be typed in
+    // comfortably in the OS dialog everywhere). `color_hex_bestaetigt`
+    // tells the server whether a color was really chosen here or only the
+    // technical placeholder #808080 stands untouched in the field
+    // (feedback from Peter, 2026-11-25: otherwise the server wrongly took
+    // two different, both still "unset" colors for one and the same,
+    // E-153).
+    function setHex(wert) {
+      hexField.value = wert;
+      hexTextField.value = wert;
+      bestaetigtField.value = "1";
+    }
+
+    function katalogAuswahlAufheben() {
+      document.querySelectorAll(".katalog-farbe-knopf.ausgewaehlt").forEach(
+        function (b) { b.classList.remove("ausgewaehlt"); }
+      );
+    }
+
+    hexField.addEventListener("input", function () {
+      hexTouchedByHand = true;
+      bestaetigtField.value = "1";
+      hexTextField.value = hexField.value;
+      katalogAuswahlAufheben();
+    });
+
+    hexTextField.addEventListener("input", function () {
+      hexTouchedByHand = true;
+      bestaetigtField.value = "1";
+      var wert = hexTextField.value.trim();
+      if (/^#[0-9A-Fa-f]{6}$/.test(wert)) {
+        hexField.value = wert;
+      }
+      katalogAuswahlAufheben();
+    });
+
+    function suggest() {
+      if (hexTouchedByHand) return;
+      var manufacturerId = manufacturerField ? manufacturerField.value : "";
+      var colorName = nameField.value.trim();
+      if (!colorName) return;
+
+      // First: was exactly this manufacturer + color name combination
+      // entered before (E-58)? Otherwise a general suggestion as fallback.
+      if (manufacturerId) {
+        fetch(
+          "/api/farbvorschlag?manufacturer_id=" + encodeURIComponent(manufacturerId) +
+          "&color_name=" + encodeURIComponent(colorName)
+        )
+          .then(function (response) { return response.json(); })
+          .then(function (data) {
+            if (hexTouchedByHand) return;
+            if (data.color_hex) {
+              setHex(data.color_hex);
+            } else {
+              applyFallback(colorName);
+            }
+          })
+          .catch(function () { applyFallback(colorName); });
+      } else {
+        applyFallback(colorName);
+      }
+    }
+
+    function applyFallback(colorName) {
+      var hex = fallbackHints[colorName.toLowerCase()];
+      if (hex) {
+        setHex(hex);
+      }
+    }
+
+    if (manufacturerField) {
+      manufacturerField.addEventListener("change", suggest);
+    }
+    nameField.addEventListener("blur", suggest);
+
+    // Colors from the catalog to click on (E-155, feedback from Peter,
+    // 2026-11-25): the color can hardly be recognised from order mails,
+    // but the catalog mostly knows it - narrowed down to the manufacturer
+    // and, if already chosen, the material. The color name in the text
+    // field stays untouched (e.g. the German name from the order mail),
+    // only the color field/code are taken over - if the same raw text
+    // arrives again later, it then matches this sort by itself (A-11 in
+    // spirit, no separate translation register needed).
+    var materialField = document.getElementById("material_id");
+    var katalogFarbenBereich = document.getElementById("katalog-farben-bereich");
+    var katalogFarbenContainer = document.getElementById("katalog-farben");
+    var katalogFarbenSuche = document.getElementById("katalog-farben-suche");
+    var katalogGewaehltZeile = document.getElementById("katalog-farbe-gewaehlt");
+    var katalogGewaehltSwatch = document.getElementById("katalog-farbe-gewaehlt-swatch");
+    var katalogGewaehltName = document.getElementById("katalog-farbe-gewaehlt-name");
+    var katalogAndereFarbeKnopf = document.getElementById("katalog-andere-farbe");
+    if (katalogFarbenContainer) {
+      // With many hits (sometimes over 100, feedback from Peter,
+      // 2026-11-25) show only the chosen color after a choice, not the
+      // whole list any more - "andere Farbe" opens it again if needed.
+      function katalogEinklappen(farbe) {
+        katalogGewaehltSwatch.style.background = farbe.hex;
+        katalogGewaehltName.textContent = farbe.name;
+        katalogGewaehltZeile.hidden = false;
+        katalogFarbenBereich.hidden = true;
+      }
+
+      function katalogAusklappen() {
+        katalogGewaehltZeile.hidden = true;
+        katalogFarbenBereich.hidden = false;
+      }
+
+      katalogAndereFarbeKnopf.addEventListener("click", katalogAusklappen);
+
+      // Text filter (feedback from Peter, 2026-11-25: "PLA Basic" alone has
+      // over 130 colors) - a simple partial match in the name, as in the
+      // catalog overview itself (katalog.html).
+      katalogFarbenSuche.addEventListener("input", function () {
+        // Several words, order does not matter, each must occur in the
+        // name (same pattern as the label filter, E-172).
+        var woerter = katalogFarbenSuche.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        katalogFarbenContainer.querySelectorAll(".katalog-farbe-knopf").forEach(function (knopf) {
+          knopf.hidden = !woerter.every(function (wort) { return knopf.dataset.suchtext.indexOf(wort) !== -1; });
+        });
+      });
+
+      // If manufacturer and material change in quick succession (e.g.
+      // when prefilling from the connector), two requests running at the
+      // same time would overtake each other - a running number makes sure
+      // that only the answer to the most recent request still shows
+      // anything.
+      var katalogFarbenAnfrageNr = 0;
+
+      function katalogFarbenLaden() {
+        var manufacturerId = manufacturerField ? manufacturerField.value : "";
+        var anfrageNr = ++katalogFarbenAnfrageNr;
+        katalogAusklappen();
+        katalogFarbenSuche.value = "";
+        if (!manufacturerId) {
+          katalogFarbenContainer.innerHTML = "";
+          return;
+        }
+        var adresse = "/api/katalog-farben?manufacturer_id=" + encodeURIComponent(manufacturerId);
+        if (materialField && materialField.value) {
+          adresse += "&material_id=" + encodeURIComponent(materialField.value);
+        }
+        fetch(adresse)
+          .then(function (response) { return response.json(); })
+          .then(function (daten) {
+            if (anfrageNr !== katalogFarbenAnfrageNr) return;
+            katalogFarbenContainer.innerHTML = "";
+            (daten.farben || []).forEach(function (farbe) {
+              var knopf = document.createElement("button");
+              knopf.type = "button";
+              knopf.className = "katalog-farbe-knopf";
+              knopf.title = Texte.fuellen(TEXTE.aus_katalog_uebernehmen, { name: farbe.name });
+              knopf.dataset.suchtext = farbe.name.toLowerCase();
+              var punkt = document.createElement("span");
+              punkt.className = "swatch";
+              punkt.style.background = farbe.hex;
+              knopf.appendChild(punkt);
+              knopf.appendChild(document.createTextNode(farbe.name));
+              knopf.addEventListener("click", function () {
+                hexTouchedByHand = true;
+                setHex(farbe.hex);
+                katalogEinklappen(farbe);
+              });
+              katalogFarbenContainer.appendChild(knopf);
+            });
+          })
+          .catch(function () {
+            // Only a help - if the request fails, the list simply stays
+            // empty and the form keeps working as before.
+          });
+      }
+      if (manufacturerField) {
+        manufacturerField.addEventListener("change", katalogFarbenLaden);
+      }
+      if (materialField) {
+        materialField.addEventListener("change", katalogFarbenLaden);
+      }
+      katalogFarbenLaden();
+      // Is a confirmed color already there on load (e.g. when editing a
+      // sort)? Then start collapsed right away, instead of overwhelming
+      // with the full list.
+      if (bestaetigtField.value === "1") {
+        katalogEinklappen({hex: hexField.value, name: nameField.value || TEXTE.aktuelle_farbe});
+      }
+    }
+  })();
+
+  (function () {
+    // Manufacturer/material can be created in a new tab via "Fehlt
+    // einer/eins?", so this form is not lost. The lists here were built
+    // when the page loaded and are fetched again (shared script
+    // stammdaten.js), without touching the rest of the form (Peter,
+    // 2026-11-13: F5 would wipe all entries made so far).
+    var materialSelect = document.getElementById("material_id");
+    var manufacturerSelect = document.getElementById("manufacturer_id");
+    var spoolTypeSelect = document.getElementById("spool_type_id");
+
+    function platzhalter(text, waehlbar) {
+      var option = document.createElement("option");
+      option.value = "";
+      option.disabled = !waehlbar;
+      option.textContent = text;
+      return option;
+    }
+
+    Stammdaten.auffrischen({
+      adresse: "/api/stammdaten-hersteller-material",
+      felder: [manufacturerSelect, materialSelect, spoolTypeSelect],
+      hinweis: document.getElementById("stammdaten-aktualisierung-hinweis"),
+      aufbauen: function (daten) {
+        if (manufacturerSelect) {
+          Stammdaten.neuAufbauen(manufacturerSelect, platzhalter(TEXTE.bitte_waehlen, false), function (select, werte) {
+            daten.manufacturers.forEach(function (m) {
+              var option = document.createElement("option");
+              option.value = String(m.id);
+              option.textContent = m.name;
+              select.appendChild(option);
+              werte.push(String(m.id));
+            });
+          });
+        }
+        if (materialSelect) {
+          Stammdaten.neuAufbauen(materialSelect, platzhalter(TEXTE.bitte_waehlen, false), function (select, werte) {
+            daten.material_groups.forEach(function (group) {
+              var optgroup = document.createElement("optgroup");
+              optgroup.label = group.base.name;
+              var basisOption = document.createElement("option");
+              basisOption.value = String(group.base.id);
+              basisOption.textContent = group.base.name;
+              optgroup.appendChild(basisOption);
+              werte.push(String(group.base.id));
+              group.variants.forEach(function (variant) {
+                var option = document.createElement("option");
+                option.value = String(variant.id);
+                option.textContent = variant.name;
+                optgroup.appendChild(option);
+                werte.push(String(variant.id));
+              });
+              select.appendChild(optgroup);
+            });
+          });
+        }
+        if (spoolTypeSelect) {
+          Stammdaten.neuAufbauen(spoolTypeSelect, platzhalter(TEXTE.kein_spulentyp, true), function (select, werte) {
+            daten.spool_types.forEach(function (s) {
+              var option = document.createElement("option");
+              option.value = String(s.id);
+              option.textContent = s.label + " (" + s.empty_weight_g + " g)";
+              select.appendChild(option);
+              werte.push(String(s.id));
+            });
+          });
+        }
+      },
+    });
+  })();
+</script>
+{% endblock %}

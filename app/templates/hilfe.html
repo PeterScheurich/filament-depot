@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% from "_macros.html" import verweis, betont, modul_angebot with context %}
+{% block title %}{{ t("hilfe.seitentitel") }}{% endblock %}
+{% block content %}
+<h1>{{ t("menue.hilfe") }}</h1>
+<p class="hint">{{ th("hilfe.neu_hier", link=verweis("/hilfe/ueberblick", t("hilfe.ueberblick"))) }}</p>
+
+{# One step of the checklist: number or tick, title, explanation,
+   link(s). Whether it is done follows from the database (E-147) -
+   nothing has to be ticked off by hand. #}
+{% macro schritt(nummer, erledigt, titel) %}
+<li class="erste-schritte-punkt{{ ' erledigt' if erledigt }}">
+  <span class="erste-schritte-marke" aria-hidden="true">{% if erledigt %}{{ symbol("haken") }}{% else %}{{ nummer }}{% endif %}</span>
+  <div class="erste-schritte-inhalt">
+    <strong>{{ titel }}</strong>
+    <span class="sr-only">{{ t("hilfe.schritt_erledigt") if erledigt else t("hilfe.schritt_offen") }}</span>
+    {{ caller() }}
+  </div>
+</li>
+{% endmacro %}
+
+<details id="erste-schritte" class="technische-details"{% if anzahl_erledigt != 5 %} open{% endif %}>
+  <summary>
+    <h2 class="erste-schritte-ueberschrift">{{ t("hilfe.erste_schritte") }}{% if anzahl_erledigt == 5 %} {{ t("hilfe.alle_erledigt") }}{% else %} {{ t("hilfe.stand_kurz", erledigt=anzahl_erledigt, gesamt=5) }}{% endif %}</h2>
+  </summary>
+  <p class="hint">{{ t("hilfe.was_vor_der_ersten") }}</p>
+  <p class="erste-schritte-stand">
+    {% if anzahl_erledigt == 5 %}{{ t("hilfe.alles_erledigt_die_grundlagen") }}
+    {% else %}{{ t("hilfe.stand", erledigt=anzahl_erledigt, gesamt=5) }}{% endif %}
+  </p>
+
+  <ol class="erste-schritte">
+    {% call schritt(1, erledigt.standort, t("hilfe.schritt_standort")) %}
+    <p class="hint">{{ t("hilfe.wo_liegt_dein_filament") }}</p>
+    <a href="/standorte">{{ t("hilfe.zu_den_standorten") }}</a>
+    {% endcall %}
+
+    {% call schritt(2, erledigt.hersteller, t("hilfe.schritt_hersteller")) %}
+    <p class="hint">{{ t("hilfe.zum_beispiel_bambu_lab") }}{% if katalog_aktiv %} {{ t("hilfe.dort_kannst_du_ihn") }}{% endif %}</p>
+    <a href="/hersteller">{{ t("hilfe.zu_den_herstellern") }}</a>
+    {# The first step where the catalog would help: offer it here, as
+       long as the step is open (E-270). #}
+    {% if not katalog_aktiv and not erledigt.hersteller %}{{ modul_angebot("katalog", "/hilfe") }}{% endif %}
+    {% endcall %}
+
+    {% call schritt(3, erledigt.material, t("hilfe.schritt_material")) %}
+    <p class="hint">{{ t("hilfe.zum_beispiel_pla") }}{% if katalog_aktiv %} {{ t("hilfe.auch_hier_gibt_es") }}{% endif %}</p>
+    <a href="/materialien">{{ t("hilfe.zu_den_materialien") }}</a>
+    {% endcall %}
+
+    {% call schritt(4, erledigt.sorte, t("hilfe.schritt_sorte")) %}
+    <p class="hint">{{ t("hilfe.das_konkrete_filament_zum") }}{% if katalog_aktiv %} {{ t("hilfe.von_hand_oder_fertig") }}{% endif %}</p>
+    <span class="erste-schritte-links">
+      <a href="/sorten/neu">{{ t("aktion.neue_sorte") }}</a>
+      {% if katalog_aktiv %}<a href="/katalog">{{ t("hilfe.zum_katalog") }}</a>{% endif %}
+    </span>
+    {% endcall %}
+
+    {% call schritt(5, erledigt.rolle, t("hilfe.schritt_rolle")) %}
+    <p class="hint">{{ t("hilfe.jede_tatsaechlich_vorhandene_rolle") }}</p>
+    <a href="/rollen/neu">{{ t("aktion.rolle_erfassen") }}</a>
+    {% endcall %}
+  </ol>
+</details>
+
+<h3>{{ t("hilfe.empfohlen_standard_standort") }}</h3>
+<p class="hint">{{ th("hilfe.standard_standort_text", link=verweis("/einstellungen/vorbelegung", t("geraet.pfad")), je_browser=betont(t("hilfe.je_browser"))) }}</p>
+<p class="erste-schritte-stand" id="standard-standort-stand"></p>
+
+<h3>{{ t("hilfe.bei_bedarf") }}</h3>
+<ul class="plain-list">
+  <li><a href="/lager">{{ t("begriffe.lager") }}</a> {{ t("hilfe.bedarf_lager") }}</li>
+  <li><a href="/">{{ t("hilfe.mindestbestaende") }}</a> {{ t("hilfe.bedarf_mindestbestand") }}</li>
+  <li><a href="/bestand-zusammenfassung">{{ t("hilfe.bestand_zusammenfassung") }}</a> {{ t("hilfe.bedarf_zusammenfassung") }}</li>
+  <li><a href="/einstellungen/module">{{ t("module.titel") }}</a> {{ t("hilfe.bedarf_module") }}</li>
+  <li><a href="/einstellungen/darstellung">{{ t("hilfe.darstellung") }}</a> {{ t("hilfe.bedarf_darstellung") }}</li>
+  <li><a href="/einstellungen/anmeldung">{{ t("modul.anmeldung.name") }}</a> {{ t("hilfe.bedarf_anmeldung") }}</li>
+  {% if konnektoren_aktiv %}
+  <li><a href="/wareneingang">{{ t("menue.wareneingang") }}</a> {{ t("hilfe.bedarf_konnektoren") }}</li>
+  {% endif %}
+</ul>
+
+{% if kapitel %}
+<h2>{{ t("hilfe.nachschlagen") }}</h2>
+<ul class="plain-list">
+  {% for k in kapitel %}
+  <li><a href="/hilfe/{{ k.name }}">{{ k.titel }}</a></li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+<script>
+  // When one comes here with the back button, the browser may show the
+  // page unchanged from its cache - then reload, so a step that was just
+  // done also appears as done.
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) location.reload();
+  });
+
+  // A jump to #erste-schritte (e.g. from the stock overview or the back
+  // bar, E-148) should open the card even if it is collapsed because
+  // everything was already done.
+  if (location.hash === "#erste-schritte") {
+    var karte = document.getElementById("erste-schritte");
+    if (karte) karte.open = true;
+  }
+
+  // Whoever goes on via a step link is working through the checklist:
+  // then every page shows the back bar at the top (base.html, E-148).
+  // Remembered per browser tab (sessionStorage), not permanently.
+  (function () {
+    var alleErledigt = {{ "true" if anzahl_erledigt == 5 else "false" }};
+    try {
+      if (alleErledigt) sessionStorage.removeItem("ersteSchritte");
+    } catch (e) {}
+    document.querySelectorAll(".erste-schritte a").forEach(function (link) {
+      link.addEventListener("click", function () {
+        try {
+          sessionStorage.setItem("ersteSchritte", "1");
+        } catch (e) {}
+      });
+    });
+  })();
+</script>
+
+<script>
+  // The default location lives per device in the browser (localStorage),
+  // not in the database - so it is checked here in the browser.
+  (function () {
+    var stand = document.getElementById("standard-standort-stand");
+    var gesetzt = !!StandardStandort.lesen();
+    stand.textContent = gesetzt
+      ? {{ t("hilfe.standort_eingestellt") | tojson }}
+      : {{ t("hilfe.standort_fehlt") | tojson }};
+  })();
+</script>
+{% endblock %}

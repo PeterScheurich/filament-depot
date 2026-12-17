@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, speichern_leiste with context %}
+{# Create or edit an own colour scheme (E-282). Three base colours, the
+   rest is derived (app/core/farbschema.py). The preview and the contrast
+   table are rendered here first and updated by the script below while a
+   colour changes - the same calculation on the server, asked for via
+   /einstellungen/farbschemata/vorschau. #}
+{% block title %}{% if schema %}{{ t("farbschema.seitentitel_bearbeiten") }}{% else %}{{ t("farbschema.seitentitel_neu") }}{% endif %}{% endblock %}
+{% block content %}
+{{ zurueck("/einstellungen/darstellung", t("geraet.darstellung")) }}
+<h1>{% if schema %}{{ t("farbschema.titel_bearbeiten", name=schema.name) }}{% else %}{{ t("farbschema.titel_neu") }}{% endif %}</h1>
+{% if fehler %}<p class="error-hint" role="alert">{{ fehler }}</p>{% endif %}
+
+<form method="post" class="form" id="schema-form"
+      action="{{ '/einstellungen/farbschemata/%d/bearbeiten' % schema.id if schema else '/einstellungen/farbschemata' }}">
+  <label for="name">{{ t("begriffe.name") }}</label>
+  <input type="text" id="name" name="name" required maxlength="60" value="{{ name }}">
+
+  {% if not schema %}
+  <label for="vorlage">{{ t("farbschema.vorlage") }}</label>
+  <select id="vorlage">
+    {% for key, text, vorlage_farben in vorlagen %}
+    <option value="{{ key }}" data-farben="{{ vorlage_farben | join(' ') }}"{{ " selected" if vorlage_farben | list == [farben.bg, farben.text, farben.akzent] }}>{{ text }}</option>
+    {% endfor %}
+  </select>
+  <span class="hint">{{ t("farbschema.vorlage_hinweis") }}</span>
+  {% endif %}
+
+  <div class="cards-row">
+    <div class="card card-narrow">
+      <h2 class="karten-titel">{{ t("farbschema.grundfarben") }}</h2>
+      <p class="hint">{{ t("farbschema.grundfarben_hinweis") }}</p>
+      {% for feld, feldname in (("bg", t("farbschema.feld_bg")), ("text", t("farbschema.feld_text")), ("akzent", t("farbschema.feld_akzent"))) %}
+      <label for="farbe-{{ feld }}">{{ feldname }}</label>
+      <div class="farbfeld-mit-code">
+        <input type="color" id="farbe-{{ feld }}" value="{{ farben[feld] }}" data-feld="{{ feld }}">
+        <input type="text" name="{{ feld }}" id="code-{{ feld }}" value="{{ farben[feld] }}" data-feld="{{ feld }}"
+               aria-label="{{ t("farbschema.als_code", feld=feldname) }}" pattern="^#?[0-9A-Fa-f]{6}$" required>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="card">
+      <h2 class="karten-titel">{{ t("farbschema.vorschau") }}</h2>
+      {# The variables of the scheme are set on the box, so its content is
+         drawn in them. Nothing in here can be used - it only shows. #}
+      <div class="schema-vorschau" id="vorschau" inert
+           style="color-scheme: {{ 'dark' if dunkel else 'light' }};{% for n, w in variablen.items() %}{{ n }}:{{ w }};{% endfor %}">
+        <span class="vorschau-titel">{{ t("farbschema.vorschau_titel") }}</span>
+        <span>{{ t("farbschema.vorschau_text") }} <a href="#">{{ t("farbschema.vorschau_link") }}</a></span>
+        <span style="color: var(--text-secondary)">{{ t("farbschema.vorschau_nebentext") }}</span>
+        <div class="reihe">
+          <button type="button" tabindex="-1">{{ t("allgemein.speichern") }}</button>
+          <button type="button" tabindex="-1" disabled>{{ t("farbschema.vorschau_gesperrt") }}</button>
+          <input type="text" tabindex="-1" value="{{ t("farbschema.vorschau_feld") }}" aria-label="{{ t("farbschema.vorschau_feld") }}">
+          <span class="badge badge-in_use">{{ t("status.in_nutzung") }}</span>
+        </div>
+        <span class="vorschau-meldung vorschau-warnung">{{ t("farbschema.vorschau_warnung") }}</span>
+        <span class="vorschau-meldung vorschau-erfolg">{{ t("farbschema.vorschau_erfolg") }}</span>
+        <span class="vorschau-meldung vorschau-fehler">{{ t("farbschema.vorschau_fehler") }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="karten-titel">{{ t("farbschema.kontrast") }}</h2>
+    <p class="hint">{{ t("farbschema.kontrast_hinweis") }}</p>
+    <table class="stock-table" id="kontrast-tabelle">
+      <thead><tr>
+        <th scope="col">{{ t("farbschema.spalte_paar") }}</th>
+        <th scope="col" class="zahl">{{ t("farbschema.spalte_gemessen") }}</th>
+        <th scope="col" class="zahl">{{ t("farbschema.spalte_mindestens") }}</th>
+        <th scope="col">{{ t("farbschema.spalte_ergebnis") }}</th>
+      </tr></thead>
+      <tbody>
+        {% for m in messungen %}
+        <tr data-paar="{{ m.name }}">
+          <td data-label="{{ t("farbschema.spalte_paar") }}">{{ m.text }}</td>
+          <td class="zahl" data-label="{{ t("farbschema.spalte_gemessen") }}">{{ m.wert_text }}</td>
+          <td class="zahl" data-label="{{ t("farbschema.spalte_mindestens") }}">{{ m.minimum_text }}</td>
+          <td data-label="{{ t("farbschema.spalte_ergebnis") }}">{% if m.reicht %}{{ zustand("haken", t("farbschema.reicht")) }} {{ t("farbschema.reicht") }}{% else %}{{ zustand("offen", t("farbschema.zu_wenig")) }} <strong>{% if m.sperrt %}{{ t("farbschema.sperrt") }}{% else %}{{ t("farbschema.zu_wenig") }}{% endif %}</strong>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {{ speichern_leiste(t("allgemein.speichern")) }}
+</form>
+
+<script>
+  (function () {
+    var form = document.getElementById("schema-form");
+    var vorschau = document.getElementById("vorschau");
+    var rumpf = document.querySelector("#kontrast-tabelle tbody");
+    var TEXTE = {{ {
+      "spalten": [t("farbschema.spalte_paar"), t("farbschema.spalte_gemessen"), t("farbschema.spalte_mindestens"), t("farbschema.spalte_ergebnis")],
+      "reicht": t("farbschema.reicht"),
+      "zu_wenig": t("farbschema.zu_wenig"),
+      "sperrt": t("farbschema.sperrt")
+    } | tojson }};
+    // The two state symbols as the server draws them (E-260), to reuse.
+    var HAKEN = {{ zustand("haken", t("farbschema.reicht")) | string | tojson }};
+    var OFFEN = {{ zustand("offen", t("farbschema.zu_wenig")) | string | tojson }};
+
+    function code(feld) { return document.getElementById("code-" + feld); }
+    function waehler(feld) { return document.getElementById("farbe-" + feld); }
+    function normal(wert) {
+      wert = (wert || "").trim().toLowerCase();
+      if (/^[0-9a-f]{6}$/.test(wert)) wert = "#" + wert;
+      return /^#[0-9a-f]{6}$/.test(wert) ? wert : null;
+    }
+
+    var zeitgeber = null;
+    function aktualisieren() {
+      clearTimeout(zeitgeber);
+      zeitgeber = setTimeout(function () {
+        var werte = ["bg", "text", "akzent"].map(function (f) { return normal(code(f).value); });
+        if (werte.indexOf(null) !== -1) return;  // the field says itself what is wrong (pattern)
+        var adresse = "/einstellungen/farbschemata/vorschau?bg=" + encodeURIComponent(werte[0]) +
+          "&text=" + encodeURIComponent(werte[1]) + "&akzent=" + encodeURIComponent(werte[2]);
+        fetch(adresse).then(function (r) { return r.ok ? r.json() : null; }).then(function (daten) {
+          if (!daten) return;
+          Object.keys(daten.variablen).forEach(function (n) { vorschau.style.setProperty(n, daten.variablen[n]); });
+          vorschau.style.colorScheme = daten.dunkel ? "dark" : "light";
+          rumpf.innerHTML = "";
+          daten.messungen.forEach(function (m) {
+            var zeile = document.createElement("tr");
+            zeile.dataset.paar = m.name;
+            var ergebnis = m.reicht ? HAKEN + " " + TEXTE.reicht
+              : OFFEN + " <strong>" + (m.sperrt ? TEXTE.sperrt : TEXTE.zu_wenig) + "</strong>";
+            zeile.innerHTML = "<td></td><td class='zahl'></td><td class='zahl'></td><td>" + ergebnis + "</td>";
+            zeile.children[0].textContent = m.text;
+            zeile.children[1].textContent = m.wert_text;
+            zeile.children[2].textContent = m.minimum_text;
+            for (var i = 0; i < 4; i++) zeile.children[i].dataset.label = TEXTE.spalten[i];
+            rumpf.appendChild(zeile);
+          });
+        });
+      }, 120);
+    }
+
+    // Colour picker and code field of one colour stay alike.
+    ["bg", "text", "akzent"].forEach(function (feld) {
+      waehler(feld).addEventListener("input", function () { code(feld).value = waehler(feld).value; aktualisieren(); });
+      code(feld).addEventListener("input", function () {
+        var wert = normal(code(feld).value);
+        if (wert) waehler(feld).value = wert;
+        aktualisieren();
+      });
+    });
+
+    // A new scheme starts from a template: its three colours are filled in.
+    var vorlage = document.getElementById("vorlage");
+    if (vorlage) {
+      vorlage.addEventListener("change", function () {
+        var farben = vorlage.selectedOptions[0].dataset.farben.split(" ");
+        ["bg", "text", "akzent"].forEach(function (feld, i) {
+          code(feld).value = farben[i];
+          waehler(feld).value = farben[i];
+        });
+        aktualisieren();
+      });
+    }
+  })();
+</script>
+{% endblock %}

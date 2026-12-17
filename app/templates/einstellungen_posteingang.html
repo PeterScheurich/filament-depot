@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, verweis, knopf_bearbeiten, knopf_loeschen with context %}
+{% block title %}{{ t("modul.mail_posteingang.postfach.seitentitel_liste") }}{% endblock %}
+{% block content %}
+{{ zurueck("/einstellungen", t("menue.einstellungen")) }}
+<h1>{{ t("modul.mail_posteingang.name") }}</h1>
+<p class="hint">{{ t("modul.mail_posteingang.postfach.einleitung") }}</p>
+
+{% if fehler %}<p class="error-hint">{{ fehler }}</p>{% endif %}
+{% if erfolg %}<p class="hint" role="status">{{ erfolg }}</p>{% endif %}
+
+<p class="hint">{{ th("modul.mail_posteingang.postfach.schalter", link=verweis("/einstellungen/module", t("modul.mail_posteingang.postfach.schalter_link"))) }}</p>
+
+<p><a href="/wareneingang/postfach">{{ t("modul.mail_posteingang.abrufen.titel") }}</a> ·
+  <a href="/einstellungen/posteingang/regeln">{{ t("modul.mail_posteingang.postfach.regeln_verwalten") }}</a></p>
+
+<h2>{{ t("modul.mail_posteingang.postfach.titel_liste") }}</h2>
+{% if not postfaecher %}
+<p class="empty-hint">{{ t("modul.mail_posteingang.postfach.keins") }}</p>
+{% else %}
+<ul class="material-tree">
+  {% for postfach in postfaecher %}
+  <li>
+    <div class="material-row zeile-mittig">
+      <span class="material-name">
+        {{ postfach.bezeichnung }}
+        <span class="product-sub">{{ postfach.imap_host }} · {{ postfach.ordner }} ·
+          {{ t("modul.mail_posteingang.zustand.aktiv") if postfach.aktiv else t("modul.mail_posteingang.zustand.aus") }} ·
+          {{ tn("modul.mail_posteingang.abrufen.regeln", postfach.regeln|length) }}{% if not postfach.kennwort %} ·
+          <strong>{{ t("modul.mail_posteingang.postfach.ohne_kennwort") }}</strong>{% endif %}</span>
+      </span>
+      <span class="row-actions">
+        {{ knopf_bearbeiten("/einstellungen/posteingang/postfaecher/" ~ postfach.id, t("modul.mail_posteingang.postfach.bearbeiten_label", name=postfach.bezeichnung), aendern=true) }}
+        {{ knopf_loeschen("/einstellungen/posteingang/postfaecher/" ~ postfach.id ~ "/loeschen", t("modul.mail_posteingang.postfach.loeschen_label", name=postfach.bezeichnung), t("modul.mail_posteingang.postfach.loeschen_frage", name=postfach.bezeichnung)) }}
+      </span>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+<h2>{{ t("modul.mail_posteingang.postfach.neu") }}</h2>
+<p class="error-hint">{{ t("modul.mail_posteingang.postfach.klartext") }}</p>
+<form method="post" action="/einstellungen/posteingang/postfaecher" class="card card-narrow form">
+  <label for="bezeichnung">{{ t("modul.mail_posteingang.postfach.bezeichnung") }}</label>
+  <input type="text" id="bezeichnung" name="bezeichnung" required placeholder="{{ t("modul.mail_posteingang.postfach.bezeichnung_beispiel") }}">
+
+  <label for="imap_host">{{ t("modul.mail_posteingang.postfach.server") }}</label>
+  <input type="text" id="imap_host" name="imap_host" required placeholder="{{ t("modul.mail_posteingang.postfach.server_beispiel") }}">
+
+  <label for="imap_port">{{ t("modul.mail_posteingang.postfach.port") }}</label>
+  <input type="number" id="imap_port" name="imap_port" value="993" min="1" max="65535">
+
+  <label for="ordner">{{ t("modul.mail_posteingang.postfach.ordner") }}</label>
+  <input type="text" id="ordner" name="ordner" value="INBOX" aria-describedby="ordner-hinweis">
+  <span class="hint" id="ordner-hinweis">{{ t("modul.mail_posteingang.postfach.ordner_hinweis") }}</span>
+
+  <label for="benutzername">{{ t("modul.mail_posteingang.postfach.benutzername") }}</label>
+  <input type="text" id="benutzername" name="benutzername" required>
+
+  <label for="kennwort">{{ t("modul.mail_posteingang.postfach.kennwort") }}</label>
+  <input type="password" id="kennwort" name="kennwort" required autocomplete="new-password">
+
+  {% include "_postfach_verbindungstest.html" %}
+  <button type="submit">{{ t("modul.mail_posteingang.postfach.anlegen") }}</button>
+</form>
+{% endblock %}

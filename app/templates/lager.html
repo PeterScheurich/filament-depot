@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, verweis, knopf_bearbeiten, knopf_loeschen, sperr_grund_verwendet with context %}
+{% block title %}{{ t("lager.seitentitel") }}{% endblock %}
+{% block content %}
+{{ zurueck("/einstellungen/stammdaten", t("begriffe.stammdaten")) }}
+<h1>{{ t("begriffe.lager") }}</h1>
+<p class="hint">{{ t("lager.je_standort_einzeln_ein") }}</p>
+
+{% if error %}<p class="error-hint">{{ error }}</p>{% endif %}
+{# An entry that is still in use cannot be deleted: its bin is locked and
+   this sentence says why (E-264) - no question that is followed by a no. #}
+{% set verwendet = verwendete_ids("lager") %}
+{{ sperr_grund_verwendet(verwendet, t("lager.loeschen_gesperrt")) }}
+
+{# The switch of the function is for admin accounts (as on the server);
+   for others it stays visible and is locked, with the reason (E-259). #}
+{% if locations and not ist_admin %}
+<p class="sperr-grund" id="sperr-grund-admin">{{ t("lager.funktion_nur_admin") }}</p>
+{% endif %}
+{% set gesperrt = ' disabled aria-describedby="sperr-grund-admin"' | safe if not ist_admin else "" %}
+
+{% if not locations %}
+<p class="empty-hint">{{ th("lager.braucht_standort", standort=verweis("/standorte", t("begriffe.standort"))) }}</p>
+{% else %}
+{% for location in locations %}
+<div class="card">
+  <h2>{{ location.name }}</h2>
+  <form method="post" action="/lager/{{ location.id }}/funktion" class="inline-form">
+    <label><input type="checkbox" name="aktiv" {{ "checked" if location.storage_enabled }}{{ gesperrt }}> {{ t("lager.lager_funktion_aktiv") }}</label>
+    <button type="submit" aria-label="{{ t("lager.funktion_speichern", name=location.name) }}"{{ gesperrt }}>{{ t("allgemein.speichern") }}</button>
+  </form>
+
+  {% if location.storage_enabled %}
+  {% set storages = storages_je_standort.get(location.id, []) %}
+  {% if not storages %}
+  <p class="empty-hint">{{ t("lager.noch_kein_lager_an") }}</p>
+  {% else %}
+  <ul class="material-tree">
+    {% for storage in storages %}
+    {# Name on the left, everything else as one group on the right - so
+       star, "(Standard)" and delete stand in a column, however long the
+       names are. The same two parts as in the other lists of master data. #}
+    <li class="material-row zeile-mittig">
+      <span class="material-name">{{ storage.name }}</span>
+      <span class="row-actions">
+        {% if storage.is_default %}
+        <span class="hint">{{ t("lager.standard") }}</span>
+        {% else %}
+        <form method="post" action="/lager/{{ storage.id }}/standard">
+          <button type="submit" class="icon-button" title="{{ t("lager.als_standard_setzen") }}" aria-label="{{ t("lager.standard_setzen_label", name=storage.name) }}">{{ symbol("standard") }}</button>
+        </form>
+        {% endif %}
+        {{ knopf_bearbeiten("/lager/" ~ storage.id ~ "/bearbeiten", t("lager.bearbeiten_label", name=storage.name)) }}
+        {{ knopf_loeschen("/lager/" ~ storage.id ~ "/loeschen", t("lager.loeschen_label", name=storage.name), t("allgemein.loeschen_frage", name=storage.name), gesperrt=(storage.id in verwendet)) }}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {# Default storage per base material (E-291) - optional, so folded away
+     (the simple case first). Only with at least two storages: with one
+     there is nothing to choose. Saved by its own button (E-281). #}
+  {% if storages | length > 1 and basis_materialien %}
+  {% set eigene = material_standards.get(location.id, {}) %}
+  <details class="technische-details" id="material-standards-{{ location.id }}" {{ "open" if eigene }}>
+    <summary>{{ t("lager.material_standards", anzahl=eigene | length) }}</summary>
+    <p class="hint">{{ t("lager.material_standards_hinweis") }}</p>
+    <form method="post" action="/lager/{{ location.id }}/material-standards">
+      <ul class="material-standards">
+        {% for material in basis_materialien %}
+        <li>
+          <label for="ms-{{ location.id }}-{{ material.id }}">{{ material.name }}</label>
+          <select id="ms-{{ location.id }}-{{ material.id }}" name="material_{{ material.id }}">
+            <option value="">{{ t("lager.wie_standort") }}</option>
+            {% for storage in storages %}
+            <option value="{{ storage.id }}" {{ "selected" if eigene.get(material.id) == storage.id }}>{{ storage.name }}</option>
+            {% endfor %}
+          </select>
+        </li>
+        {% endfor %}
+      </ul>
+      <button type="submit" aria-label="{{ t("lager.material_standards_speichern", name=location.name) }}">{{ t("allgemein.speichern") }}</button>
+    </form>
+  </details>
+  {% endif %}
+
+  <div class="cards-row">
+    <div class="card card-narrow">
+      <form method="post" action="/lager" class="inline-form">
+        <input type="hidden" name="location_id" value="{{ location.id }}">
+        <label for="lager-name-{{ location.id }}">{{ t("begriffe.name") }}</label>
+        <input type="text" id="lager-name-{{ location.id }}" name="name" required placeholder="{{ t("lager.z_b_kiste_1") }}">
+        <button type="submit" aria-label="{{ t("lager.anlegen_label", name=location.name) }}">{{ t("allgemein.anlegen") }}</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, verweis, modul_angebot, knopf_bearbeiten, knopf_loeschen, sperr_grund_verwendet with context %}
+{% block title %}{{ t("hersteller.seitentitel") }}{% endblock %}
+{% block content %}
+{{ zurueck("/einstellungen/stammdaten", t("begriffe.stammdaten")) }}
+<h1>{{ t("hersteller.titel") }}</h1>
+
+{% if error %}<p class="error-hint">{{ error }}</p>{% endif %}
+{# An entry that is still in use cannot be deleted: its bin is locked and
+   this sentence says why (E-264) - no question that is followed by a no. #}
+{% set verwendet = verwendete_ids("hersteller") %}
+{{ sperr_grund_verwendet(verwendet, t("hersteller.loeschen_gesperrt")) }}
+{% if vorschlag %}<p class="hint">{{ t("hersteller.vorgeschlagen_aus_dem_katalog") }}</p>{% endif %}
+
+<h2>{{ t("hersteller.vorhandene_hersteller") }}</h2>
+{% if not manufacturers %}
+<p class="empty-hint">{{ t("hersteller.noch_keine_hersteller_angelegt") }}</p>
+{% else %}
+<ul class="material-tree">
+  {% for manufacturer in manufacturers %}
+  <li class="material-row zeile-mittig">
+    <span class="material-name">{{ manufacturer.name }}</span>
+    <span class="row-actions">
+      {{ knopf_bearbeiten("/hersteller/" ~ manufacturer.id ~ "/bearbeiten", t("hersteller.bearbeiten_label", name=manufacturer.name)) }}
+      {{ knopf_loeschen("/hersteller/" ~ manufacturer.id ~ "/loeschen", t("hersteller.loeschen_label", name=manufacturer.name), t("allgemein.loeschen_frage", name=manufacturer.name), gesperrt=(manufacturer.id in verwendet)) }}
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+<h2>{{ t("hersteller.neuen_hersteller_anlegen") }}</h2>
+{% if katalog_vorschlaege_nachladen %}
+<div class="nachlade-hinweis" data-nachladen="/hersteller/katalog-vorschlaege" role="status" aria-live="polite">
+  <span class="lade-kreisel" aria-hidden="true"></span>
+  <span class="hint">{{ t("hersteller.vorschlaege_aus_dem_katalog") }}</span>
+</div>
+{% elif not katalog_aktiv %}
+{# Catalog off: offer it instead of its suggestions (E-270). #}
+{{ modul_angebot("katalog", "/hersteller") }}
+{% else %}
+{% include "_katalog_vorschlaege_hersteller.html" %}
+{% endif %}
+<div class="cards-row">
+  <div class="card card-narrow">
+    <form method="post" action="/hersteller" class="inline-form">
+      <label for="name">{{ t("begriffe.name") }}</label>
+      <input type="text" id="name" name="name" required placeholder="{{ t("hersteller.z_b_bambu_lab") }}"
+             value="{{ vorschlag if vorschlag else '' }}">
+      <button type="submit" aria-label="{{ t("hersteller.hersteller_anlegen") }}">{{ t("allgemein.anlegen") }}</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  // An open sort form or order tab refreshes its lists at once
+  // (E-162, stammdaten.js).
+  Stammdaten.melden();
+</script>
+{% endblock %}

@@ -1,0 +1,12 @@
+# Nur für die Entwicklung: automatische Tests und die Seitenprüfung im
+# Browser (E-213). Nicht Teil der App und nicht im Docker-Image.
+#
+#   .venv\Scripts\python -m pip install -r requirements-dev.txt
+#   .venv\Scripts\python -m pytest
+#
+# Playwright steuert den auf dem PC vorhandenen Browser Edge
+# (channel="msedge"), es wird kein eigener Browser heruntergeladen.
+-r requirements.txt
+pytest==9.2.0
+httpx==0.29.0
+playwright==1.65.2

@@ -1,0 +1,56 @@
+# Texte des Moduls auf Deutsch. Schlüssel: modul.katalog.<Eintrag>
+# name, beschreibung: Modul-Seite · internet: was es im Internet aufruft ·
+# seite: Linktext zur eigenen Seite · menue: Eintrag im Hauptmenü
+
+name = "Katalog"
+beschreibung = "Sorten, Hersteller, Materialien und Farben aus einer öffentlichen Filamentliste übernehmen, statt sie von Hand einzutippen."
+internet = "Lädt die Filamentliste SpoolmanDB von donkie.github.io und holt auf Knopfdruck Kurzbeschreibungen für Materialien von de.wikipedia.org."
+seite = "Zum Katalog"
+quelle = "dem Katalog"
+
+[liste]
+name_oder_farbcode = "Name oder Farbcode …"
+gewicht = "Gewicht"
+durchmesser = "Durchmesser"
+seitentitel = "Katalog – Filament Depot"
+filamentliste_aus_spoolmandb_e = "Filamentliste aus SpoolmanDB. „Übernehmen“ füllt das Sortenformular mit dem Eintrag vor – gespeichert wird erst dort."
+mehrfachauswahl_mit_strg_cmd = "ⓘ Mehrfachauswahl mit Strg/Cmd- oder Umschalt-Taste."
+varianten_wie_pla_oder = "Varianten wie „PLA+“ oder „PLA-CF“ zählen im Katalog nicht automatisch zu „PLA“ – bei Bedarf zusätzlich einzeln mitauswählen (stehen alphabetisch direkt daneben)."
+auswahl_zuruecksetzen = "Auswahl zurücksetzen"
+bitte_hersteller_und_oder = "Bitte Hersteller und/oder Material wählen, um den Katalog zu durchsuchen."
+keine_eintraege_zu_dieser = "Keine Einträge zu dieser Auswahl."
+bei_vielen_treffern_zusaetzlich = "Bei vielen Treffern zusätzlich nach Name oder Farbcode eingrenzen:"
+bereits_angelegt_ansehen = "Bereits angelegt ansehen"
+bereits_angelegt_auswaehlen = "Bereits angelegt – auswählen"
+uebernehmen = "Übernehmen"
+eintraege_von = "{sichtbar} von {gesamt} Einträgen."
+
+[laden]
+seitentitel = "Katalog wird geladen – Filament Depot"
+katalog_wird_geladen = "Katalog wird geladen …"
+erneut_versuchen = "Erneut versuchen"
+zum_laden_des_katalogs = "Zum Laden des Katalogs wird JavaScript benötigt."
+erklaerung = "Die Filamentliste (SpoolmanDB, rund 6 MB) wird aus dem Internet geholt. Das dauert einige Sekunden, danach ist sie {minuten} Minuten lang sofort da."
+nicht_geladen = "Katalog konnte nicht geladen werden."
+dauert_laenger = "Das dauert länger als üblich …"
+nicht_erreichbar = "SpoolmanDB ist gerade nicht erreichbar. Bitte später erneut versuchen."
+abgelehnt = "Der Server hat das Laden abgelehnt (Status {status})."
+keine_verbindung = "Keine Verbindung zum Server."
+
+[vorschlaege]
+hersteller_aus_katalog_anlegen = "Hersteller aus Katalog anlegen"
+aus_dem_katalog_uebernehmen = "Aus dem Katalog übernehmen"
+oder = "oder"
+manuell_anlegen = "Manuell anlegen"
+material_aus_katalog_anlegen = "Material aus Katalog anlegen"
+basiert_auf = "Basiert auf"
+eigenes_basismaterial = "– eigenes Basismaterial –"
+ohne_auswahl_bei_basiert = "Ohne Auswahl bei „Basiert auf“ wird ein eigenes Basismaterial angelegt – z. B. passend bei „ABS+“, das besser als Ausprägung von „ABS“ geführt wird."
+
+[liste.eintraege]
+eins = "{anzahl} Eintrag."
+viele = "{anzahl} Einträge."
+
+[fehler]
+aus = "Katalog ist deaktiviert (Einstellungen → Module)."
+nicht_abrufbar = "Der Katalog (SpoolmanDB) konnte nicht abgerufen werden. Bitte später erneut versuchen."

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, speichern_leiste with context %}
+{% block title %}{{ t("geraet.vorbelegung_seitentitel") }}{% endblock %}
+{% block content %}
+{{ zurueck("/einstellungen", t("menue.einstellungen")) }}
+<h1>{{ t("geraet.vorbelegung") }}</h1>
+
+<p class="geraet-hinweis"><strong>{{ t("geraet.nur_in_diesem_browser") }}</strong> {{ t("geraet.nur_hier_erklaerung") }}</p>
+
+{# A preset for recording data: saved with the button, like all data
+   (E-281; the appearance on /einstellungen/darstellung acts at once).
+   A form for the save bar (E-263) - but nothing is sent to the server,
+   the script keeps the value in this browser. #}
+<form id="vorbelegung-form" class="form">
+  <div class="card card-narrow">
+    <h2 class="karten-titel">{{ t("geraet.standard_standort") }}</h2>
+    <p class="hint">{{ t("geraet.wird_bei_rolle_erfassen") }}</p>
+    <label for="standard-standort-select">{{ t("begriffe.standort") }}</label>
+    <select id="standard-standort-select">
+      <option value="">{{ t("geraet.keine_vorgabe") }}</option>
+      {% for location in locations %}
+      <option value="{{ location.id }}">{{ location.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {{ speichern_leiste(t("allgemein.speichern")) }}
+</form>
+
+<script>
+  (function () {
+    var form = document.getElementById("vorbelegung-form");
+    var feld = document.getElementById("standard-standort-select");
+    var leiste = form.querySelector(".speichern-leiste");
+    var status = leiste.querySelector("[role=status]");
+    var TEXTE = {{ {
+      "speichern_fehler": t("geraet.speichern_fehler"),
+      "gespeichert": t("geraet.gespeichert")
+    } | tojson }};
+    feld.value = StandardStandort.lesen() || "";
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      try {
+        StandardStandort.setzen(feld.value);
+      } catch (e) {
+        status.textContent = TEXTE.speichern_fehler;
+        return;
+      }
+      leiste.classList.remove("ungespeichert");
+      status.textContent = TEXTE.gespeichert;
+    });
+  })();
+</script>
+{% endblock %}

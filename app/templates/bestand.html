@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% from "_macros.html" import farbfeld, rollen_zahl with context %}
+{% from "_inventur.html" import zuletzt_text with context %}
+{% block title %}{{ t("bestand.seitentitel") }}{% endblock %}
+{% block content %}
+{% if fehler %}<p class="error-hint">{{ fehler }}</p>{% endif %}
+<div class="page-actions">
+  <h1>{{ t("bestand.titel") }}</h1>
+  <div class="bestand-aktionen">
+    <a class="button" href="/sorten">{{ t("bestand.alle_sorten") }}</a>
+    <a class="button" href="/bestand-zusammenfassung">{{ t("bestand.zusammenfassung") }}</a>
+    <a class="button" href="/sorten/neu">{{ t("aktion.neue_sorte") }}</a>
+    <a class="button" href="/rollen/neu">{{ t("aktion.rolle_erfassen") }}</a>
+    {% if inventur_aktiv and filters.location_id %}
+    {# Inventory check (E-275): start it for this location, or go on with
+       the one that is running (there is at most one). #}
+    {% if inventur_laufend %}
+    <a class="button" href="/inventur">{{ t("modul.inventur.fortsetzen") }}</a>
+    {% else %}
+    <form method="post" action="/inventur/starten" class="inline-button-form">
+      <input type="hidden" name="location_id" value="{{ filters.location_id }}">
+      {% if inventur_lager %}
+      {# With storages: the whole location or one storage (E-279). #}
+      <select name="storage_id" aria-label="{{ t("modul.inventur.umfang") }}">
+        <option value="">{{ t("modul.inventur.ganzer_standort") }}</option>
+        {% for lager in inventur_lager %}
+        <option value="{{ lager.id }}">{{ t("modul.inventur.ein_lager", lager=lager.name) }}</option>
+        {% endfor %}
+      </select>
+      {% endif %}
+      <button type="submit">{{ t("modul.inventur.starten") }}</button>
+    </form>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% if inventur_aktiv and inventur_letzte %}
+<p class="hint">{{ zuletzt_text(inventur_letzte) }}</p>
+{% endif %}
+
+{% if locations %}
+<form method="get" action="/" id="standort-form" data-sofort>
+  <label for="standort-auswahl">{{ t("begriffe.standort") }}</label>
+  <select id="standort-auswahl" name="location_id" aria-label="{{ t("bestand.standort_waehlen") }}">
+    {% for location in locations %}
+    <option value="{{ location.id }}" {{ "selected" if location.id == filters.location_id }}>{{ location.name }}</option>
+    {% endfor %}
+  </select>
+  <input type="hidden" name="manufacturer" value="{{ filters.manufacturer }}">
+  <input type="hidden" name="material" value="{{ filters.material }}">
+  <input type="hidden" name="color_name" value="{{ filters.color_name }}">
+  <noscript><button type="submit">{{ t("allgemein.filtern") }}</button></noscript>
+</form>
+{% endif %}
+
+{% if manufacturers or colors or materials %}
+{# Acts at once like every filter in the app's own data (E-246). #}
+<form method="get" action="/" class="filter-bar" data-enter-submit data-sofort>
+  <input type="hidden" name="location_id" value="{{ filters.location_id or '' }}">
+  <select name="manufacturer" aria-label="{{ t("bestand.filter_hersteller") }}">
+    <option value="">{{ t("bestand.hersteller_alle") }}</option>
+    {% for m in manufacturers %}
+    <option value="{{ m }}" {{ "selected" if m == filters.manufacturer }}>{{ m }}</option>
+    {% endfor %}
+  </select>
+  <select name="material" aria-label="{{ t("bestand.filter_material") }}">
+    <option value="">{{ t("bestand.material_alle") }}</option>
+    {% for m in materials %}
+    <option value="{{ m }}" {{ "selected" if m == filters.material }}>{{ m }}</option>
+    {% endfor %}
+  </select>
+  <select name="color_name" aria-label="{{ t("bestand.filter_farbe") }}">
+    <option value="">{{ t("bestand.farbe_alle") }}</option>
+    {% for c in colors %}
+    <option value="{{ c }}" {{ "selected" if c == filters.color_name }}>{{ c }}</option>
+    {% endfor %}
+  </select>
+  <noscript><button type="submit">{{ t("allgemein.filtern") }}</button></noscript>
+  {% if filter_active %}<a href="/?location_id={{ filters.location_id or '' }}">{{ t("bestand.filter_zuruecksetzen") }}</a>{% endif %}
+</form>
+{% endif %}
+
+{% if not rows and erste_schritte_offen %}
+<div class="card card-narrow neu-hier">
+  <h2>{{ t("bestand.neu_hier_titel") }}</h2>
+  <p>{{ t("bestand.neu_hier_text") }}</p>
+  <a class="button" href="/hilfe#erste-schritte">{{ t("bestand.erste_schritte") }}</a>
+</div>
+{% elif not rows %}
+<p class="empty-hint">
+  {% if filter_active %}{{ t("bestand.keine_passende") }}{% else %}{{ t("bestand.kein_bestand") }}{% endif %}
+</p>
+{% else %}
+<div class="table-scroll">
+<table class="stock-table">
+  <thead>
+    <tr>
+      <th scope="col"></th>
+      <th scope="col" data-sort="text">{{ t("begriffe.sorte") }}</th>
+      <th scope="col" data-sort="number" class="zahl">{{ t("begriffe.bestand") }}</th>
+      <th scope="col" class="zahl">{{ t("bestand.mindestbestand") }}</th>
+      <th scope="col" class="zahl">{{ t("bestand.nachbestellmenge") }}</th>
+      <th scope="col">{{ t("begriffe.aktionen") }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr class="{{ 'warning' if row.below_minimum }}">
+      <td class="cell-lead">{{ farbfeld(row.product.color_hex) }}</td>
+      <td data-label="{{ t("begriffe.sorte") }}" data-sort-value="{{ row.product.manufacturer.name }} {{ row.product.name }}">
+        <div class="product-name"><a href="/sorten/{{ row.product.id }}">{{ row.product.name }}</a></div>
+        <div class="product-sub">{{ row.product.manufacturer.name }} · {{ row.product.color_name }}{% if row.product.catalog_ref %} · {{ t("begriffe.aus_katalog") }}{% endif %}</div>
+      </td>
+      <td data-label="{{ t("begriffe.bestand") }}" data-sort-value="{{ row.stock }}" class="zahl">{{ rollen_zahl(row.stock, row.opened) }}{% if row.below_minimum %}
+        <span class="bestand-warnung">{{ t("bestand.unter_mindestbestand") }}</span>{% endif %}</td>
+      {# Two columns, one form (E-272): the second field and the button
+         belong to the form of the first cell by form="...". The button
+         saves the whole row, so it stands with the actions of the row,
+         not under one of the two fields (E-276). #}
+      {% set formular = "bestand-" ~ row.product.id ~ "-" ~ row.location.id %}
+      <td data-label="{{ t("bestand.mindestbestand") }}" class="zahl feld-nebeneinander">
+        <form method="post" action="/bestand/einstellung" id="{{ formular }}" class="stock-setting-form" data-felder="{{ formular }}">
+          <input type="hidden" name="product_id" value="{{ row.product.id }}">
+          <input type="hidden" name="location_id" value="{{ row.location.id }}">
+          <input type="hidden" name="manufacturer" value="{{ filters.manufacturer }}">
+          <input type="hidden" name="material" value="{{ filters.material }}">
+          <input type="hidden" name="color_name" value="{{ filters.color_name }}">
+          <input type="number" name="minimum_stock" class="minimum-stock-input" value="{{ row.minimum_stock }}" min="0" aria-label="{{ t("bestand.mindestbestand") }}">
+        </form>
+      </td>
+      {# The warning stands before the field: shown or not, the field keeps
+         its place under the one above it. #}
+      <td data-label="{{ t("bestand.nachbestellmenge") }}" class="zahl feld-nebeneinander">
+        <span class="field-warning" {{ "hidden" if row.reorder_quantity >= row.minimum_stock }}
+              title="{{ t("bestand.warnung_kurz") }}"
+              role="img" aria-label="{{ t("bestand.warnung") }}">{{ symbol("warnung", im_text=True) }}</span>
+        <input type="number" name="reorder_quantity" form="{{ formular }}" class="reorder-quantity-input" value="{{ row.reorder_quantity }}" min="0" aria-label="{{ t("bestand.nachbestellmenge") }}">
+      </td>
+      <td class="nowrap" data-label="{{ t("begriffe.aktionen") }}">
+        <button type="submit" form="{{ formular }}" class="icon-button" title="{{ t("allgemein.speichern") }}" aria-label="{{ t("bestand.speichern") }}">{{ symbol("speichern") }}</button>
+        <a class="button" href="/rollen/neu?product_id={{ row.product.id }}&location_id={{ row.location.id }}" aria-label="{{ t("bestand.erhoehen") }}">+</a>
+        <a class="button" href="/sorten/{{ row.product.id }}" aria-label="{{ t("bestand.verringern") }}">–</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
+<script>
+  // The two fields of one row stand in two cells (E-272); they belong to
+  // the same form, so they are found by it, not by being inside it.
+  document.querySelectorAll(".stock-setting-form").forEach(function (form) {
+    var minInput = form.elements.minimum_stock;
+    var reorderInput = form.elements.reorder_quantity;
+    var warning = reorderInput.closest("td").querySelector(".field-warning");
+
+    function update() {
+      var tooLow = Number(reorderInput.value || 0) < Number(minInput.value || 0);
+      warning.hidden = !tooLow;
+    }
+
+    minInput.addEventListener("input", update);
+    reorderInput.addEventListener("input", update);
+  });
+</script>
+
+<script>
+  // Location is a superordinate, always visible choice here, not a
+  // normal filter - exactly one location is always shown (Peter,
+  // 2026-11-14). Without a parameter in the address (first call) the
+  // server side still lacks a value; this script supplies it: first the
+  // default location (Einstellungen → Vorbelegung), otherwise the first
+  // location of the (visible!) selection list. Unlike the withdrawn
+  // attempt from earlier, this no longer happens secretly in the
+  // background, but at a place that stays visible all the time anyway.
+  StandardStandort.inAdresseErgaenzen(document.getElementById("standort-auswahl"));
+</script>
+{% endblock %}

@@ -1,0 +1,33 @@
+{# Catalog suggestions on the materials page - directly in the page or
+   delivered later via /materialien/katalog-vorschlaege (E-146). #}
+{% if katalog_vorschlaege %}
+<h3>{{ t("modul.katalog.vorschlaege.aus_dem_katalog_uebernehmen") }}</h3>
+<div class="cards-row">
+  <div class="card card-narrow">
+    <form method="post" action="/materialien" class="inline-form">
+      <label for="katalog-material">{{ t("begriffe.material") }}</label>
+      <select id="katalog-material" name="name" required>
+        <option value="" disabled selected>{{ t("allgemein.bitte_waehlen") }}</option>
+        {% for name in katalog_vorschlaege %}
+        <option value="{{ name }}">{{ name }}</option>
+        {% endfor %}
+      </select>
+      {% if bases %}
+      <label for="katalog-material-basis">{{ t("modul.katalog.vorschlaege.basiert_auf") }}</label>
+      <select id="katalog-material-basis" name="base_material_id">
+        <option value="" selected>{{ t("modul.katalog.vorschlaege.eigenes_basismaterial") }}</option>
+        {% for base in bases %}
+        <option value="{{ base.id }}">{{ base.name }}</option>
+        {% endfor %}
+      </select>
+      {% endif %}
+      <button type="submit" aria-label="{{ t("modul.katalog.vorschlaege.material_aus_katalog_anlegen") }}">{{ t("allgemein.anlegen") }}</button>
+    </form>
+    <p class="hint">{{ t("modul.katalog.vorschlaege.ohne_auswahl_bei_basiert") }}</p>
+  </div>
+</div>
+
+<div class="oder-trenner"><span>{{ t("modul.katalog.vorschlaege.oder") }}</span></div>
+
+<h3>{{ t("modul.katalog.vorschlaege.manuell_anlegen") }}</h3>
+{% endif %}

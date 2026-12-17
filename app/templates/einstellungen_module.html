@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck with context %}
+{% block title %}{{ t("module.seitentitel") }}{% endblock %}
+{% block content %}
+{# Pattern page for the languages (E-221): there is no text in this
+   template, only keys. The texts of the page are in app/sprachen/,
+   those of each module in app/modules/<key>/sprachen/.
+
+   The whole page is generated from the list of modules (E-214): every
+   module describes itself (app/modules/<key>/modul.py). A new module
+   appears here without a change to this template. #}
+{{ zurueck("/einstellungen", t("module.zurueck")) }}
+<h1>{{ t("module.titel") }}</h1>
+<p class="hint">{{ t("module.einleitung") }}</p>
+
+{% if erfolg %}<p class="success-hint" role="status">{{ t("allgemein.gespeichert") }}</p>{% endif %}
+
+{# Without an admin account the switches stay visible and are locked,
+   with the reason above them (E-259). #}
+{% if not ist_admin %}
+<p class="sperr-grund" id="sperr-grund-admin">{{ t("module.nur_admin") }}</p>
+{% endif %}
+
+{% macro namen(module) %}{% for m in module %}{{ t(m.text("name")) }}{{ ", " if not loop.last }}{% endfor %}{% endmacro %}
+
+<form method="post" action="/einstellungen/module">
+  <ul class="modul-liste">
+    {% for zeile in zeilen %}
+    {% set modul = zeile.modul %}
+    <li>
+      {% if modul.einrichtung %}
+      {# Switched on its own page, because switching needs more than a tick. #}
+      <div class="modul-kopf">
+        <span class="modul-name">{{ t(modul.text("name")) }}</span>
+        <span class="modul-stand">{{ t("module.eingeschaltet") if zeile.wirksam else t("module.ausgeschaltet") }}</span>
+      </div>
+      {% else %}
+      <label class="modul-kopf">
+        <input type="checkbox" name="modul_{{ modul.key }}" aria-describedby="modul-{{ modul.key }}-text{{ " sperr-grund-admin" if not ist_admin }}"
+               {{ "checked" if zeile.schalter }} {{ "disabled" if not ist_admin }}>
+        <span class="modul-name">{{ t(modul.text("name")) }}</span>
+      </label>
+      {% endif %}
+      <div class="modul-text" id="modul-{{ modul.key }}-text">
+        <p>{{ t(modul.text("beschreibung")) }}</p>
+        {% if modul.internet %}
+        <p><strong>{{ t("module.internet") }}</strong> {{ t(modul.text("internet")) }}</p>
+        {% endif %}
+        {% if zeile.braucht %}
+        <p><strong>{{ t("module.braucht") }}</strong> {{ namen(zeile.braucht) }}.
+          {% if zeile.schalter and zeile.fehlt %}
+          <span class="modul-warnung">{{ t("module.wirkt_erst", module=namen(zeile.fehlt)) }}</span>
+          {% endif %}
+        </p>
+        {% endif %}
+        {% if modul.einrichtung %}
+        <p><a class="ziel-44" href="{{ modul.einrichtung }}">{{ t("module.einrichten", name=t(modul.text("name"))) }}</a></p>
+        {% elif modul.seite and zeile.wirksam %}
+        <p><a class="ziel-44" href="{{ modul.seite }}">{{ t(modul.text("seite")) }} →</a></p>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {# Stays in view and says when a switch was changed but not saved (E-247). #}
+  <div class="speichern-leiste">
+    <button type="submit" aria-label="{{ t("module.speichern") }}"
+            {% if not ist_admin %}disabled aria-describedby="sperr-grund-admin"{% endif %}>{{ t("allgemein.speichern") }}</button>
+    <p class="hint" role="status" aria-live="polite"></p>
+  </div>
+</form>
+{% endblock %}

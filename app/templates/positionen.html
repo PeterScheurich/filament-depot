@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, farbfeld with context %}
+{% block title %}{{ t("modul.konnektoren.positionen.seitentitel") }}{% endblock %}
+{% block content %}
+{# The open positions of every connector on one page (E-240): whatever
+   read an order - an uploaded file, a mail from a mailbox - its rows are
+   assigned to a sort here and added as rolls, or discarded.
+   Grouped by order: a parcel is one order. #}
+{{ zurueck("/wareneingang", t("menue.wareneingang")) }}
+<h1>{{ t("modul.konnektoren.positionen.offene_positionen") }}</h1>
+<p class="hint">{{ t("modul.konnektoren.positionen.hinweis") }}</p>
+
+{% if fehler %}<p class="error-hint">{{ fehler }}</p>{% endif %}
+{% if erfolg %}<p class="hint" role="status">{{ erfolg }}</p>{% endif %}
+
+<p id="sorte-aktualisierung-hinweis" class="hint" role="status" hidden>{{ t("modul.konnektoren.positionen.sorten_liste_wird_aktualisiert") }}</p>
+{% if not gruppen %}
+<p class="empty-hint">{{ t("modul.konnektoren.positionen.keine_offenen_positionen_nichts") }}</p>
+{% else %}
+{% for gruppe in gruppen %}
+<h2 class="bestellung-kopf">
+  {% if gruppe.bestellnummer %}{{ t("modul.konnektoren.positionen.bestellung", nummer=gruppe.bestellnummer) }}{% else %}{{ t("modul.konnektoren.positionen.ohne_bestellnummer") }}{% endif %}
+</h2>
+<p class="product-sub bestellung-datum">
+  {% if gruppe.mail_datum %}{{ t("modul.konnektoren.positionen.mail_vom", datum=gruppe.mail_datum | datum) }}{% else %}{{ t("modul.konnektoren.positionen.eingelesen_am", datum=gruppe.eingelesen | datum) }}{% endif %}
+</p>
+{% for zeile in gruppe.zeilen %}
+<div class="card card-narrow position-karte">
+  <div class="page-actions">
+    <div>
+      {{ farbfeld(vorschlaege[zeile.id].color_hex if vorschlaege[zeile.id] else none) }}
+      <strong>{{ zeile.payload.manufacturer_hint }} {{ zeile.payload.material_hint }}, {{ zeile.payload.color_hint }}</strong>
+      <div class="product-sub">
+        {% if zeile.payload.supply_type == "spool" %}{% set lieferform = t("begriffe.spule") %}
+        {% elif zeile.payload.supply_type == "refill" %}{% set lieferform = t("begriffe.nachfuellung") %}
+        {% else %}{% set lieferform = t("modul.konnektoren.positionen.nicht_erkannt") %}{% endif %}
+        {{ t("modul.konnektoren.positionen.position", menge=zeile.payload.quantity, lieferform=lieferform, gewicht=zeile.payload.net_weight_g | round | int) }}
+      </div>
+    </div>
+  </div>
+  <form method="post" action="{{ seite }}/{{ zeile.id }}/uebernehmen" class="inline-form">
+    <input type="hidden" name="zurueck" value="{{ seite }}">
+    <label for="product-{{ zeile.id }}">{{ t("begriffe.sorte") }}</label>
+    <select id="product-{{ zeile.id }}" name="product_id" class="konnektor-sorte" required>
+      <option value="" disabled {{ "selected" if not vorschlaege[zeile.id] }}>{{ t("allgemein.bitte_waehlen") }}</option>
+      {% for produkt_gruppe in product_gruppen %}
+      <optgroup label="{{ produkt_gruppe.hersteller }}">
+        {% for produkt in produkt_gruppe.produkte %}
+        <option value="{{ produkt.id }}" {{ "selected" if vorschlaege[zeile.id] and vorschlaege[zeile.id].id == produkt.id }}>{{ produkt.label }}</option>
+        {% endfor %}
+      </optgroup>
+      {% endfor %}
+    </select>
+    <label for="location-{{ zeile.id }}">{{ t("begriffe.standort") }}</label>
+    <select id="location-{{ zeile.id }}" name="location_id" class="konnektor-standort" required>
+      <option value="" disabled selected>{{ t("allgemein.bitte_waehlen") }}</option>
+      {% for location in locations %}
+      <option value="{{ location.id }}">{{ location.name }}</option>
+      {% endfor %}
+    </select>
+    <label for="supply-{{ zeile.id }}">{{ t("begriffe.lieferform") }}</label>
+    <select id="supply-{{ zeile.id }}" name="supply_type" required>
+      <option value="" disabled {{ "selected" if not zeile.payload.supply_type }}>{{ t("allgemein.bitte_waehlen") }}</option>
+      <option value="spool" {{ "selected" if zeile.payload.supply_type == "spool" }}>{{ t("begriffe.spule") }}</option>
+      <option value="refill" {{ "selected" if zeile.payload.supply_type == "refill" }}>{{ t("begriffe.nachfuellung") }}</option>
+    </select>
+    <button type="submit">{{ t("modul.konnektoren.positionen.erfassen") }}</button>
+  </form>
+  {% if not vorschlaege[zeile.id] %}
+  <p class="hint">{{ t("modul.konnektoren.positionen.keine_passende_sorte_gefunden") }}{% if not diagnosen[zeile.id].hersteller_vorhanden %} {{ t("modul.konnektoren.positionen.hersteller_fehlt", name=zeile.payload.manufacturer_hint) }}{% endif %}{% if not diagnosen[zeile.id].material_vorhanden %} {{ t("modul.konnektoren.positionen.material_fehlt", name=zeile.payload.material_hint) }}{% endif %}{% if diagnosen[zeile.id].hersteller_vorhanden and diagnosen[zeile.id].material_vorhanden %} {{ t("modul.konnektoren.positionen.nur_diese_farbe_ist") }}{% endif %}.</p>
+  <div class="hint-actions">
+    {% if katalog_aktiv %}
+    <a class="button" href="/katalog?hersteller={{ zeile.payload.manufacturer_hint | urlencode }}{% if katalog_suchworte[zeile.id] %}&suche={{ katalog_suchworte[zeile.id] | urlencode }}{% endif %}" target="_blank" rel="noopener">{{ t("modul.konnektoren.positionen.im_katalog_suchen_neuer") }}</a>
+    {% endif %}
+    <a class="button" href="/sorten/neu?staging_id={{ zeile.id }}" target="_blank" rel="noopener">{{ t("modul.konnektoren.positionen.manuell_anlegen_neuer_tab") }}</a>
+  </div>
+  <p class="hint">
+    {% if katalog_aktiv %}{{ t("modul.konnektoren.positionen.erst_den_katalog_versuchen") }} {% endif %}{{ t("modul.konnektoren.positionen.danach_diese_seite_neu") }}
+  </p>
+  {% endif %}
+  <form method="post" action="{{ seite }}/{{ zeile.id }}/verwerfen"
+        data-rueckfrage="{{ t("modul.konnektoren.positionen.verwerfen_frage") }}">
+    {# A word, not the bin: the position is not deleted but kept as
+       discarded (E-252). #}
+    <button type="submit">{{ t("modul.konnektoren.positionen.verwerfen") }}</button>
+  </form>
+</div>
+{% endfor %}
+{% endfor %}
+{% endif %}
+
+<script>
+  // Preselect the default location (Einstellungen → Vorbelegung) for
+  // every position, instead of having to choose it again for each one
+  // (feedback from Peter, 2026-11-15).
+  document.querySelectorAll(".konnektor-standort").forEach(function (feld) {
+    StandardStandort.vorbelegen(feld);
+  });
+
+  // A sort that was just created via "Manuell anlegen (neuer Tab)" would
+  // otherwise only be known to the dropdown here after a complete reload
+  // (feedback from Peter, 2026-11-25) - as in the sort form itself
+  // (manufacturer/material), the list is simply refreshed silently when
+  // switching back to this tab.
+  // Locked with a visible hint while loading, so no click goes to the
+  // old list (Peter, 2026-11-25) - shared script stammdaten.js.
+  (function () {
+    var sorteFelder = document.querySelectorAll(".konnektor-sorte");
+    Stammdaten.auffrischen({
+      adresse: "/api/produkte",
+      felder: sorteFelder,
+      hinweis: document.getElementById("sorte-aktualisierung-hinweis"),
+      aufbauen: function (daten) {
+        sorteFelder.forEach(function (select) {
+          Stammdaten.neuAufbauen(select, select.querySelector('option[value=""]'), function (select, werte) {
+            (daten.gruppen || []).forEach(function (gruppe) {
+              var optgroup = document.createElement("optgroup");
+              optgroup.label = gruppe.hersteller;
+              gruppe.produkte.forEach(function (p) {
+                var option = document.createElement("option");
+                option.value = String(p.id);
+                option.textContent = p.label;
+                optgroup.appendChild(option);
+                werte.push(String(p.id));
+              });
+              select.appendChild(optgroup);
+            });
+          });
+        });
+      },
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,59 @@
+# Leichte Sprache (E-52, E-306) – Deutsch nach den Regeln der Leichten
+# Sprache (Netzwerk Leichte Sprache, DIN SPEC 33429). Geschrieben nach
+# diesen Regeln, nicht von einer Prüfgruppe geprüft.
+#
+# Für das erste Release ist nur die Hilfe in Leichter Sprache geschrieben
+# (app/hilfe/de-leicht/). Die Texte der Oberfläche folgen später; bis
+# dahin erscheint hier, was fehlt, auf Deutsch.
+#
+# Gleiche Abschnitte und Einträge wie de.toml.
+
+# Startseite der Hilfe (Peter, 2026-12-13: „zumindest diese Seite“).
+# Namen von Seiten und Knöpfen stehen so wie in der App, weil die
+# übrigen Seiten auf Deutsch erscheinen.
+[hilfe]
+seitentitel = "Hilfe – Filament Depot"
+ueberblick = "Überblick"
+erste_schritte = "Erste Schritte"
+alle_erledigt = "– alle erledigt ✓"
+was_vor_der_ersten = "Das machst du vor der ersten Rolle. Mach die Schritte der Reihe nach. Jeder Schritt braucht den Schritt davor. Fertige Schritte hakt die App selbst ab."
+alles_erledigt_die_grundlagen = "Alles erledigt. Du kannst jetzt mit der App arbeiten."
+wo_liegt_dein_filament = "Wo liegt dein Filament? Zum Beispiel in der Werkstatt. Das ist ein Standort. Ohne Standort gibt es keinen Bestand."
+zu_den_standorten = "Zu den Standorten"
+zum_beispiel_bambu_lab = "Der Hersteller macht das Filament. Zum Beispiel: Bambu Lab."
+dort_kannst_du_ihn = "Du kannst den Hersteller auch aus dem Katalog nehmen. Dann musst du nichts abtippen."
+zu_den_herstellern = "Zu den Herstellern"
+zum_beispiel_pla = "Das Material ist der Kunst·stoff. Zum Beispiel: PLA."
+auch_hier_gibt_es = "Auch das Material kannst du aus dem Katalog nehmen."
+zu_den_materialien = "Zu den Materialien"
+das_konkrete_filament_zum = "Eine Sorte ist ein Filament, so wie du es kaufen kannst. Zum Beispiel: PLA Basic in Schwarz."
+von_hand_oder_fertig = "Du schreibst die Sorte selbst. Oder du nimmst sie aus dem Katalog. Dann sind Farbe und Druck·werte schon dabei."
+zum_katalog = "Zum Katalog"
+jede_tatsaechlich_vorhandene_rolle = "Eine Rolle ist ein echtes Stück Filament. Du kannst auch mehrere Rollen auf einmal eintragen. Danach zählt die App die Rollen im Bestand."
+empfohlen_standard_standort = "Gut zu haben: ein Standard-Standort"
+je_browser = "nur für diesen Browser"
+bei_bedarf = "Wenn du es brauchst"
+mindestbestaende = "Mindestbestände"
+bestand_zusammenfassung = "Bestand-Zusammenfassung"
+darstellung = "Darstellung"
+nachschlagen = "Nachschlagen"
+neu_hier = "Bist du neu hier? Dann lies zuerst das Kapitel {link}. Dort steht, was die App macht. Und dort stehen die wichtigsten Wörter: Sorte, Rolle und Bestand."
+schritt_erledigt = "– erledigt"
+schritt_offen = "– offen"
+stand_kurz = "({erledigt} von {gesamt})"
+stand = "{erledigt} von {gesamt} erledigt"
+schritt_standort = "Standort anlegen"
+schritt_hersteller = "Hersteller anlegen"
+schritt_material = "Material anlegen"
+schritt_sorte = "Sorte anlegen"
+schritt_rolle = "Erste Rolle erfassen"
+standard_standort_text = "Unter {link} wählst du einen Standort aus. Dann klickst du auf „Speichern“. Dieser Standort steht dann schon da, wenn du eine Rolle einträgst. Der Bestand zeigt gleich diesen Standort. Und der Knopf „+1 Rolle“ trägt eine Rolle mit 1 Klick ein. Die Einstellung gilt {je_browser}. Auf dem Smartphone stellst du sie noch einmal ein."
+bedarf_lager = "– Kisten oder Fächer an einem Standort"
+bedarf_mindestbestand = "– so viele Rollen willst du mindestens haben. Dann erinnert dich die App ans Nachbestellen."
+bedarf_zusammenfassung = "– alle Rollen an einem Standort, nach Material oder nach Farbe sortiert"
+bedarf_module = "– Zusätze für die App einschalten. Zum Beispiel NFC, Katalog oder Etiketten·druck."
+bedarf_darstellung = "– hell oder dunkel, Schrift·größe, Breite, Sprache. Das gilt sofort und nur für diesen Browser."
+bedarf_anmeldung = "– wenn mehrere Menschen die App benutzen. Oder wenn man die App aus dem Internet erreicht."
+bedarf_konnektoren = "– Bestellungen einlesen. Zum Beispiel eine Mail von Bambu Lab."
+standort_eingestellt = "✓ Auf diesem Gerät eingestellt."
+standort_fehlt = "Auf diesem Gerät noch nicht eingestellt."

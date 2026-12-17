@@ -1,0 +1,54 @@
+# Texts of the module in English. Same entries as de.toml.
+
+name = "Catalog"
+beschreibung = "Take filaments, manufacturers, materials and colors from a public filament list instead of typing them in."
+internet = "Loads the filament list SpoolmanDB from donkie.github.io and, at the push of a button, fetches short descriptions of materials from de.wikipedia.org."
+seite = "Go to the catalog"
+quelle = "the catalog"
+
+[liste]
+name_oder_farbcode = "Name or color code …"
+gewicht = "Weight"
+durchmesser = "Diameter"
+seitentitel = "Catalog – Filament Depot"
+filamentliste_aus_spoolmandb_e = "Filament list from SpoolmanDB. “Take over” fills the filament form with the entry – it is only saved there."
+mehrfachauswahl_mit_strg_cmd = "ⓘ Select several with the Ctrl/Cmd or Shift key."
+varianten_wie_pla_oder = "Variants such as “PLA+” or “PLA-CF” do not automatically count as “PLA” in the catalog – select them as well if needed (they are right next to it in the alphabet)."
+auswahl_zuruecksetzen = "Reset selection"
+bitte_hersteller_und_oder = "Please choose a manufacturer and/or material to search the catalog."
+keine_eintraege_zu_dieser = "No entries for this selection."
+bei_vielen_treffern_zusaetzlich = "With many matches, narrow down by name or color code as well:"
+bereits_angelegt_ansehen = "Already created – view"
+bereits_angelegt_auswaehlen = "Already created – choose"
+uebernehmen = "Take over"
+eintraege_von = "{sichtbar} of {gesamt} entries."
+
+[laden]
+seitentitel = "Loading the catalog – Filament Depot"
+katalog_wird_geladen = "Loading the catalog …"
+erneut_versuchen = "Try again"
+zum_laden_des_katalogs = "JavaScript is needed to load the catalog."
+erklaerung = "The filament list (SpoolmanDB, about 6 MB) is fetched from the internet. That takes a few seconds; after that it is there at once for {minuten} minutes."
+nicht_geladen = "The catalog could not be loaded."
+dauert_laenger = "This is taking longer than usual …"
+nicht_erreichbar = "SpoolmanDB cannot be reached at the moment. Please try again later."
+abgelehnt = "The server refused to load it (status {status})."
+keine_verbindung = "No connection to the server."
+
+[vorschlaege]
+hersteller_aus_katalog_anlegen = "Create manufacturer from the catalog"
+aus_dem_katalog_uebernehmen = "Take over from the catalog"
+oder = "or"
+manuell_anlegen = "Create by hand"
+material_aus_katalog_anlegen = "Create material from the catalog"
+basiert_auf = "Based on"
+eigenes_basismaterial = "– a base material of its own –"
+ohne_auswahl_bei_basiert = "Without a choice under “Based on”, a base material of its own is created – fitting e.g. for “ABS+”, which is better kept as a variant of “ABS”."
+
+[liste.eintraege]
+eins = "{anzahl} entry."
+viele = "{anzahl} entries."
+
+[fehler]
+aus = "The catalog is switched off (Settings → Modules)."
+nicht_abrufbar = "The catalog (SpoolmanDB) could not be fetched. Please try again later."

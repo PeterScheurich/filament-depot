@@ -1,0 +1,8 @@
+{# Pieces of the module "Inventur" used on more than one page (E-279). #}
+
+{# "Zuletzt geprüft am 01.12.: 20 von 21 gefunden" - with the storage when
+   only one storage was checked. #}
+{% macro zuletzt_text(pruefung) -%}
+{% if pruefung.storage %}{{ t("modul.inventur.zuletzt_lager", datum=pruefung.finished_at | datum, lager=pruefung.storage.name, gefunden=pruefung.found_count, gebucht=pruefung.expected_count) }}
+{%- else %}{{ t("modul.inventur.zuletzt", datum=pruefung.finished_at | datum, gefunden=pruefung.found_count, gebucht=pruefung.expected_count) }}{% endif %}
+{%- endmacro %}

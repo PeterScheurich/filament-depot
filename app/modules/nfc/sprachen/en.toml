@@ -1,0 +1,66 @@
+# Texts of the module in English. Same entries as de.toml.
+
+name = "NFC"
+beschreibung = "Identify rolls by NFC sticker and write tags – with a smartphone (Android, Chrome) or a USB reader on the PC."
+seite = "Set up the USB NFC reader on the PC"
+
+[helfer]
+seitentitel = "USB NFC reader on the PC – Settings – Filament Depot"
+usb_nfc_leser_am = "USB NFC reader on the PC"
+nur_auf_diesem_geraet = "Only applies to this device – every device with a reader of its own sets this up for itself."
+wer_keine_nfc_tags = "If you do not want to or cannot write NFC tags with a smartphone (e.g. iPhone), you can connect a USB NFC reader to this PC instead. A small program of its own – separate from this app – then does the reading and writing; the roll page uses it automatically as soon as it is running."
+stand_auf_diesem_geraet = "Status on this device"
+pruefe = "Checking …"
+einrichten = "Set up"
+programm_herunterladen = "Download the program"
+heruntergeladene_datei_oeffnen = "Open the downloaded file"
+nur_dann = "only then"
+danach_laeuft_es_automatisch = "After that it runs in the background with every start of Windows – but only while a reader is actually connected. To undo: delete the file in the Windows startup folder."
+voraussetzungen = "Requirements"
+windows_pc_mit_einem = "A Windows PC with a PC/SC-capable USB NFC reader (tested: ACS ACR122U) – Windows usually recognizes it by itself, without installing a driver"
+die_eigenen_nfc_sticker = "Your own NFC stickers (NTAG/Mifare Ultralight) – not tested with other NFC chips"
+technische_einzelheiten_fehlersuch = "Technical details, troubleshooting"
+download_groesse = "(Windows, about 9 MB)"
+dialog_zustimmen = "Agree in the dialog that appears – {nur_dann} does it set itself up"
+kein_download = "No download available – this installation was set up without the file {datei}."
+anleitung_hinweis = "{link} – comes with this installation, needs no internet connection. The source is also in the repository ({datei})."
+stand_bereit = "✓ Set up and ready – reader found ({leser})."
+stand_kein_leser = "Set up and running, but no reader is connected at the moment."
+stand_nicht_eingerichtet = "Not set up yet (or the reader was not connected when Windows last started)."
+stand_veraltet = "An older version of the helper is still running here ({ist}, {soll} is expected). Download the program below and open it – it replaces the old version."
+stand_nicht_freigegeben = "The helper is running, but this address ({adresse}) is not allowed in it yet. The button opens a question of the helper on this PC; after “Yes” the reader can be used here."
+freigeben = "Allow this address"
+freigabe_wartet = "Waiting for the confirmation in the helper's window …"
+freigabe_ausgeblieben = "No permission received. Choose “Yes” in the helper's window or press the button again."
+
+[anleitung]
+seitentitel = "USB NFC reader on the PC – Instructions – Filament Depot"
+
+[lesen]
+knopf = "Read tag"
+abbrechen = "Stop reading"
+abgebrochen = "Reading stopped."
+oeffne = "Roll found – opening it …"
+unbekannt = "This tag belongs to no roll (tag ID: {tag_id}). It is empty, foreign, or its roll has got another tag since."
+unbekannt_ohne_id = "This tag carries no tag ID of the app – it is empty or foreign."
+andere_installation = "This tag was written by another installation of the app ({adresse})."
+fehler = "The tag could not be looked up. Please try again."
+
+# "Rewrite tags" after a move to another address (E-295)
+[umschreiben]
+seitentitel = "Rewrite tags – Filament Depot"
+titel = "Rewrite tags"
+link = "Moved to another address? Rewrite tags"
+wozu = "Every tag carries the address of its roll. After the data moved to another address (e.g. from the test to the real installation), a tag held to the phone would otherwise keep opening the old one. Put the tags on one after another: each gets the address of this installation, tag ID and roll stay the same. Tags that are already right stay unchanged."
+adresse = "New address on the tags:"
+starten = "Start rewriting"
+beenden = "Stop rewriting"
+beendet = "Rewriting stopped."
+stand = "Rewritten: {umgeschrieben} · already right: {aktuell} · skipped: {uebersprungen}"
+umgeschrieben = "Roll #{nummer} ({sorte}): rewritten."
+aktuell = "Roll #{nummer} ({sorte}): address already right."
+fehler_schreiben = "Roll #{nummer}: writing failed ({meldung}). Please put the tag on again."
+
+[fehler]
+nicht_bereitgestellt = "Not provided yet."
+anleitung_fehlt = "Instructions not found."

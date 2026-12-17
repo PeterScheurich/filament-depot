@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, speichern_leiste with context %}
+{% block title %}{{ t("modul.mail_posteingang.regel.seitentitel") }}{% endblock %}
+{% block content %}
+{{ zurueck(zurueck_ziel or "/einstellungen/posteingang/regeln", t("allgemein.zurueck") if zurueck_ziel else t("modul.mail_posteingang.regel.titel_liste")) }}
+<h1>{{ t("modul.mail_posteingang.regel.titel") }}</h1>
+<p class="hint">{{ t("modul.mail_posteingang.regel.kriterien_hinweis") }}</p>
+
+{% if fehler %}<p class="error-hint">{{ fehler }}</p>{% endif %}
+
+<form method="post" action="/einstellungen/posteingang/regeln/{{ regel.id }}/bearbeiten" class="form">
+  {% if zurueck_ziel %}<input type="hidden" name="zurueck" value="{{ zurueck_ziel }}">{% endif %}
+  <label for="mailbox_id">{{ t("modul.mail_posteingang.regel.postfach") }}</label>
+  <select id="mailbox_id" name="mailbox_id" required>
+    {% for postfach in postfaecher %}
+    <option value="{{ postfach.id }}" {{ "selected" if regel.mailbox_id == postfach.id }}>{{ postfach.bezeichnung }}</option>
+    {% endfor %}
+  </select>
+
+  <label for="bezeichnung">{{ t("modul.mail_posteingang.regel.bezeichnung") }}</label>
+  <input type="text" id="bezeichnung" name="bezeichnung" required value="{{ regel.bezeichnung }}">
+
+  <label for="absender_enthaelt">{{ t("modul.mail_posteingang.regel.absender_enthaelt") }}</label>
+  <input type="text" id="absender_enthaelt" name="absender_enthaelt" value="{{ regel.absender_enthaelt or '' }}">
+
+  <label for="betreff_enthaelt">{{ t("modul.mail_posteingang.regel.betreff_enthaelt") }}</label>
+  <input type="text" id="betreff_enthaelt" name="betreff_enthaelt" value="{{ regel.betreff_enthaelt or '' }}">
+
+  <label for="text_enthaelt">{{ t("modul.mail_posteingang.regel.text_enthaelt") }}</label>
+  <input type="text" id="text_enthaelt" name="text_enthaelt" value="{{ regel.text_enthaelt or '' }}">
+
+  {% with zeitraum=regel.zeitraum_tage, gewaehlt=regel.connectors %}{% include "_mail_regel_ziel.html" %}{% endwith %}
+
+  <label><input type="checkbox" name="aktiv" {{ "checked" if regel.aktiv }}> {{ t("modul.mail_posteingang.regel.aktiv") }}</label>
+
+  {{ speichern_leiste(t("allgemein.speichern")) }}
+</form>
+{% endblock %}

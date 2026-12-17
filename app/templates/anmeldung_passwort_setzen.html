@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import speichern_leiste with context %}
+{% block title %}{{ t("modul.anmeldung.passwort.seitentitel") }}{% endblock %}
+{% block content %}
+<h1>{{ t("modul.anmeldung.passwort.neues_kennwort_setzen") }}</h1>
+<p class="hint">{{ t("modul.anmeldung.passwort.vor_der_naechsten_nutzung") }}</p>
+
+{% if fehler %}<p class="error-hint">{{ fehler }}</p>{% endif %}
+
+<form method="post" action="/passwort-setzen" class="form card card-narrow">
+  <label for="neues_passwort">{{ t("modul.anmeldung.passwort.neues_kennwort") }}</label>
+  <input type="password" id="neues_passwort" name="neues_passwort" required autocomplete="new-password" autofocus>
+  <label for="passwort_wiederholen">{{ t("modul.anmeldung.passwort.wiederholen") }}</label>
+  <input type="password" id="passwort_wiederholen" name="passwort_wiederholen" required autocomplete="new-password">
+  {{ speichern_leiste(t("modul.anmeldung.passwort.kennwort_setzen")) }}
+</form>
+{% endblock %}

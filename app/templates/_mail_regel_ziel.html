@@ -1,0 +1,17 @@
+{# Period and target of a rule (E-244) - the same two fields when a rule
+   is created and when it is edited. Expects:
+     zeitraum     days to look back
+     gewaehlt     names of the connectors chosen as targets
+     konnektoren  the connectors there are (name, label, hinweis) #}
+<label for="zeitraum_tage">{{ t("modul.mail_posteingang.regel.zeitraum") }}</label>
+<input type="number" id="zeitraum_tage" name="zeitraum_tage" value="{{ zeitraum }}" min="1" max="999" required aria-describedby="zeitraum-hinweis">
+<span class="hint" id="zeitraum-hinweis">{{ t("modul.mail_posteingang.regel.zeitraum_hinweis") }}</span>
+
+<fieldset class="ziel-auswahl">
+  <legend>{{ t("modul.mail_posteingang.regel.ziel") }}</legend>
+  {% for konnektor in konnektoren %}
+  <label class="ziel-44"><input type="checkbox" name="connectors" value="{{ konnektor.name }}"
+    {{ "checked" if konnektor.name in gewaehlt }}{% if konnektor.hinweis %} aria-describedby="ziel-hinweis-{{ loop.index }}"{% endif %}> {{ konnektor.label }}</label>
+  {% if konnektor.hinweis %}<span class="hint" id="ziel-hinweis-{{ loop.index }}">{{ konnektor.hinweis }}</span>{% endif %}
+  {% endfor %}
+</fieldset>

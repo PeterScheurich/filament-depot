@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, verweis, modul_angebot, knopf_bearbeiten, knopf_loeschen, sperr_grund_verwendet with context %}
+{% block title %}{{ t("materialien.seitentitel") }}{% endblock %}
+{% block content %}
+{{ zurueck("/einstellungen/stammdaten", t("begriffe.stammdaten")) }}
+<h1>{{ t("materialien.materialien") }}</h1>
+{# What "Material" and "Basismaterial" mean here - unclear in Peter's
+   installation test when taking one over from the catalog (O-93). #}
+<p class="hint">{{ t("materialien.erklaerung") }}</p>
+
+{% if error %}<p class="error-hint">{{ error }}</p>{% endif %}
+{# An entry that is still in use cannot be deleted: its bin is locked and
+   this sentence says why (E-264) - no question that is followed by a no. #}
+{% set verwendet = verwendete_ids("materialien") %}
+{{ sperr_grund_verwendet(verwendet, t("materialien.loeschen_gesperrt")) }}
+{% if vorschlag %}<p class="hint">{{ t("materialien.vorgeschlagen_aus_dem_katalog") }}</p>{% endif %}
+
+<h2>{{ t("materialien.vorhandene_materialien") }}</h2>
+{% if not groups %}
+<p class="empty-hint">{{ t("materialien.noch_keine_materialien_angelegt") }}</p>
+{% else %}
+<ul class="material-tree">
+  {% for group in groups %}
+  <li>
+    <div class="material-row">
+      <span class="material-name">
+        {% if group.base.color_hex %}
+        <span class="swatch" style="background:{{ group.base.color_hex }}" role="img"
+              title="{{ t("materialien.kennfarbe_e_187") }}: {{ group.base.color_hex }}" aria-label="{{ t("materialien.kennfarbe_e_187") }}: {{ group.base.color_hex }}"></span>
+        {% endif %}
+        <strong>{{ group.base.name }}</strong>
+        {% if group.base.description %}
+        <details class="info-toggle">
+          <summary aria-label="{{ t("materialien.beschreibung_zeigen", name=group.base.name) }}">ⓘ</summary>
+          <p class="product-sub">{{ group.base.description }}</p>
+        </details>
+        {% endif %}
+      </span>
+      <span class="row-actions">
+        {{ knopf_bearbeiten("/materialien/" ~ group.base.id ~ "/bearbeiten", t("materialien.bearbeiten_label", name=group.base.name)) }}
+        {{ knopf_loeschen("/materialien/" ~ group.base.id ~ "/loeschen", t("materialien.loeschen_label", name=group.base.name), t("allgemein.loeschen_frage", name=group.base.name), gesperrt=(group.base.id in verwendet)) }}
+      </span>
+    </div>
+    {% if group.variants %}
+    <ul class="material-tree">
+      {% for variant in group.variants %}
+      <li>
+        <div class="material-row">
+          <span class="material-name">
+            {{ variant.name }}
+            {% if variant.description %}
+            <details class="info-toggle">
+              <summary aria-label="{{ t("materialien.beschreibung_zeigen", name=variant.name) }}">ⓘ</summary>
+              <p class="product-sub">{{ variant.description }}</p>
+            </details>
+            {% endif %}
+          </span>
+          <span class="row-actions">
+            {{ knopf_bearbeiten("/materialien/" ~ variant.id ~ "/bearbeiten", t("materialien.bearbeiten_label", name=variant.name)) }}
+            {{ knopf_loeschen("/materialien/" ~ variant.id ~ "/loeschen", t("materialien.loeschen_label", name=variant.name), t("allgemein.loeschen_frage", name=variant.name), gesperrt=(variant.id in verwendet)) }}
+          </span>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+<h2>{{ t("materialien.neues_material_anlegen") }}</h2>
+{% if katalog_vorschlaege_nachladen %}
+<div class="nachlade-hinweis" data-nachladen="/materialien/katalog-vorschlaege" role="status" aria-live="polite">
+  <span class="lade-kreisel" aria-hidden="true"></span>
+  <span class="hint">{{ t("materialien.vorschlaege_aus_dem_katalog") }}</span>
+</div>
+{% elif not katalog_aktiv %}
+{# Catalog off: offer it instead of its suggestions (E-270). #}
+{{ modul_angebot("katalog", "/materialien") }}
+{% else %}
+{% include "_katalog_vorschlaege_material.html" %}
+{% endif %}
+<div class="cards-row">
+  <div class="card card-narrow">
+    <h3>{{ t("materialien.basismaterial") }}</h3>
+    <form method="post" action="/materialien" class="inline-form">
+      <label for="name">{{ t("begriffe.name") }}</label>
+      <input type="text" id="name" name="name" required placeholder="{{ t("materialien.z_b_pla") }}"
+             value="{{ vorschlag if vorschlag else '' }}">
+      <button type="submit" aria-label="{{ t("materialien.basismaterial_anlegen") }}">{{ t("allgemein.anlegen") }}</button>
+    </form>
+  </div>
+
+  {% if bases %}
+  <div class="card card-narrow">
+    <h3>{{ t("materialien.auspraegung_eines_basismaterials") }}</h3>
+    <form method="post" action="/materialien" class="inline-form">
+      <label for="variant_name">{{ t("begriffe.name") }}</label>
+      <input type="text" id="variant_name" name="name" required placeholder="{{ t("materialien.z_b_pla_silk") }}"
+             value="{{ vorschlag if vorschlag else '' }}">
+      <label for="variant_base_material_id">{{ t("materialien.basiert_auf") }}</label>
+      <select id="variant_base_material_id" name="base_material_id" required>
+        <option value="" disabled selected>{{ t("allgemein.bitte_waehlen") }}</option>
+        {% for base in bases %}
+        <option value="{{ base.id }}">{{ base.name }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" aria-label="{{ t("materialien.auspraegung_anlegen") }}">{{ t("allgemein.anlegen") }}</button>
+    </form>
+  </div>
+  {% else %}
+  <div class="card card-narrow">
+    <h3>{{ t("materialien.auspraegung_eines_basismaterials") }}</h3>
+    <p class="hint">{{ t("materialien.sobald_es_ein_basismaterial") }}</p>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  // An open sort form or order tab refreshes its lists at once
+  // (E-162, stammdaten.js).
+  Stammdaten.melden();
+</script>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck with context %}
+{% block title %}{{ t("modul.anmeldung.einrichtung.seitentitel") }}{% endblock %}
+{% block content %}
+{{ zurueck("/einstellungen", t("menue.einstellungen")) }}
+<h1>{{ t("modul.anmeldung.name") }}</h1>
+<p class="hint">{{ t("modul.anmeldung.einrichtung.gilt_fuer_alle_geraete") }}</p>
+
+{% if fehler %}<p class="error-hint">{{ fehler }}</p>{% endif %}
+
+{% if anmeldung_aktiv %}
+{# Every account sees the same page; without an admin account everything
+   on it is locked and the reason stands above it (E-259). #}
+{% if ist_admin %}
+<p class="hint">{{ t("modul.anmeldung.einrichtung.anmeldung_ist_aktiv_ohne") }}</p>
+{% else %}
+<p class="sperr-grund" id="sperr-grund-admin">{{ t("modul.anmeldung.einrichtung.anmeldung_ist_aktiv_nur") }}</p>
+{% endif %}
+{% set gesperrt = ' disabled aria-describedby="sperr-grund-admin"' | safe if not ist_admin else "" %}
+<div class="kacheln">
+  {% for ziel, titel, text in [
+    ("/einstellungen/benutzer", t("modul.anmeldung.einrichtung.benutzer_verwalten"), t("modul.anmeldung.einrichtung.konten_anlegen_rollen_aendern")),
+    ("/einstellungen/sitzungen", t("modul.anmeldung.sitzungen.sitzungen"), t("modul.anmeldung.einrichtung.wer_wo_angemeldet_ist")),
+  ] %}
+  <a class="kachel{{ " gesperrt" if not ist_admin }}"
+     {% if ist_admin %}href="{{ ziel }}"{% else %}role="link" aria-disabled="true" aria-describedby="sperr-grund-admin"{% endif %}>
+    <strong>{{ titel }}</strong>
+    <span>{{ text }}</span>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="cards-row">
+<div class="card card-narrow">
+  <h2 class="karten-titel">{{ t("modul.anmeldung.einrichtung.qr_tag_zugriff_ohne") }}</h2>
+  <p class="hint">{{ t("modul.anmeldung.einrichtung.weder_grundsaetzlich_erlaubt_noch") }}</p>
+  <p class="hint">{{ t("modul.anmeldung.einrichtung.die_freigabe_haengt_an") }}</p>
+  <form method="post" action="/einstellungen/anmeldung/qr-tag" class="inline-form">
+    <label><input type="checkbox" name="erlaubt" {{ "checked" if qr_tag_ohne_anmeldung }}{{ gesperrt }}> {{ t("modul.anmeldung.einrichtung.erlauben") }}</label>
+    <button type="submit" aria-label="{{ t("modul.anmeldung.einrichtung.qr_tag_zugriff_speichern") }}"{{ gesperrt }}>{{ t("allgemein.speichern") }}</button>
+  </form>
+</div>
+
+<div class="card card-narrow">
+  <h2 class="karten-titel">{{ t("modul.anmeldung.einrichtung.anmeldung_abschalten") }}</h2>
+  <p class="hint">{{ t("modul.anmeldung.einrichtung.danach_entfallen_alle_rollen") }}</p>
+  <form method="post" action="/einstellungen/anmeldung/deaktivieren" class="inline-form">
+    <label for="deaktivieren-passwort">{{ t("modul.anmeldung.einrichtung.dein_kennwort_zur_bestaetigung") }}</label>
+    <input type="password" id="deaktivieren-passwort" name="password" required autocomplete="current-password"{{ gesperrt }}>
+    <button type="submit"{{ gesperrt }}>{{ t("modul.anmeldung.einrichtung.abschalten") }}</button>
+  </form>
+</div>
+</div>
+{% else %}
+<p class="hint">{{ t("modul.anmeldung.einrichtung.grundzustand_e_111_genau") }}</p>
+{% if hat_admin %}
+<form method="post" action="/einstellungen/anmeldung/aktivieren" class="card card-narrow form">
+  <p class="hint">{{ t("modul.anmeldung.einrichtung.bestehende_benutzerkonten_stehen_w") }}</p>
+  <button type="submit">{{ t("modul.anmeldung.einrichtung.anmeldung_aktivieren") }}</button>
+</form>
+{% else %}
+<form method="post" action="/einstellungen/anmeldung/aktivieren" class="card card-narrow form">
+  {# Said plainly, not as a side note: the account made here is the admin
+     (O-93 - in Peter's test it was not clear). #}
+  <h2 class="karten-titel">{{ t("modul.anmeldung.einrichtung.erstes_konto_titel") }}</h2>
+  <p>{{ t("modul.anmeldung.einrichtung.dabei_wird_dieses_konto") }}</p>
+  <label for="aktivieren-username">{{ t("modul.anmeldung.login.benutzername") }}</label>
+  <input type="text" id="aktivieren-username" name="username" required>
+  <label for="aktivieren-password">{{ t("modul.anmeldung.login.kennwort") }}</label>
+  <input type="password" id="aktivieren-password" name="password" required autocomplete="new-password">
+  <label for="aktivieren-password-wiederholen">{{ t("modul.anmeldung.einrichtung.kennwort_wiederholen") }}</label>
+  <input type="password" id="aktivieren-password-wiederholen" name="passwort_wiederholen" required autocomplete="new-password">
+  <button type="submit">{{ t("modul.anmeldung.einrichtung.anmeldung_aktivieren") }}</button>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

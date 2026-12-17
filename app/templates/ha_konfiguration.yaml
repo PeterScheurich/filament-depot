@@ -1,0 +1,23 @@
+{#- Block for Home Assistant's configuration.yaml (E-286), filled in by
+    app/api.py. The {{ ... }} that Home Assistant itself evaluates are
+    written as raw text; names come in already quoted for YAML. -#}
+{% autoescape false -%}
+rest:
+  - resource: {{ adresse }}
+    headers:
+      Authorization: !secret filament_token
+    scan_interval: 300
+    sensor:
+{%- for standort in standorte %}
+      - name: {{ standort.sensor_name }}
+        unique_id: filament_bestand_standort_{{ standort.id }}
+        value_template: >-
+          {% raw %}{{ (value_json.locations | selectattr('id', 'eq', {% endraw %}{{ standort.id }}{% raw %}) | first).stock }}{% endraw %}
+        unit_of_measurement: {{ einheit }}
+{%- endfor %}
+      - name: {{ name_unter_mindestbestand }}
+        unique_id: filament_unter_mindestbestand
+        value_template: "{% raw %}{{ value_json.below_minimum_total }}{% endraw %}"
+        json_attributes:
+          - below_minimum
+{%- endautoescape %}

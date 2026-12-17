@@ -1,0 +1,155 @@
+{# Reusable building blocks that appear in several templates.
+   They use t() for their texts, so pages import them "with context":
+   {% from "_macros.html" import zurueck with context %} #}
+
+{# Uniform way one level back, e.g. from a settings subpage to the
+   overview (E-149, feedback from Peter 2026-11-17: after an action a
+   recognisable way back was often missing).
+   Since E-262 the link leads to where one came from, if that is known;
+   `href` and `text` name the fixed level above, used when the page was
+   opened directly. The script for it is in base.html. #}
+{% macro zurueck(href, text) %}
+<p class="zurueck-link"><a href="{{ href }}">← {{ text }}</a></p>
+{% endmacro %}
+
+{# The end of every form that has a page of its own (E-263): the button
+   in the save bar of E-247. In a short form the bar simply stands at
+   the end; in a long one it stays at the lower edge of the window, and
+   it says "not saved yet" as soon as something in the form was changed
+   (script in base.html). Short forms inside lists and on the roll page
+   keep their plain button. #}
+{% macro speichern_leiste(text) %}
+<div class="speichern-leiste">
+  <button type="submit">{{ text }}</button>
+  <p class="hint" role="status" aria-live="polite"></p>
+</div>
+{% endmacro %}
+
+{# Offer to switch on a module where it would help (E-270) - for a
+   module that goes to the internet and is therefore off until somebody
+   decides otherwise. Says what the module does and which addresses it
+   calls, then one button. The only place where something of a module
+   that is off shows up; it names the module and leads nowhere else.
+   `zurueck`: the page to come back to after switching it on. #}
+{% macro modul_angebot(key, zurueck) %}
+<div class="card card-narrow modul-angebot">
+  <p><strong>{{ t("modul." ~ key ~ ".name") }}:</strong> {{ t("modul." ~ key ~ ".beschreibung") }}</p>
+  <p class="hint"><strong>{{ t("module.internet") }}</strong> {{ t("modul." ~ key ~ ".internet") }}</p>
+  <form method="post" action="/einstellungen/module/{{ key }}/einschalten">
+    <input type="hidden" name="zurueck" value="{{ zurueck }}">
+    <button type="submit"{% if not ist_admin %} disabled aria-describedby="angebot-{{ key }}-grund"{% endif %}>{{ t("module.einschalten", name=t("modul." ~ key ~ ".name")) }}</button>
+  </form>
+  {% if not ist_admin %}<p class="sperr-grund" id="angebot-{{ key }}-grund">{{ t("module.nur_admin") }}</p>{% endif %}
+  <p class="hint">{{ th("module.angebot_ausschalten", link=verweis("/einstellungen/module", t("module.titel"))) }}</p>
+</div>
+{% endmacro %}
+
+{# A link as a value for a sentence from the text files:
+   {{ th("rolle_neu.kein_lager", link=verweis("/lager", t("..."))) }} #}
+{% macro verweis(href, text, neuer_tab=false) -%}
+<a href="{{ href }}"{% if neuer_tab %} target="_blank" rel="noopener"{% endif %}>{{ text }}</a>
+{%- endmacro %}
+
+{# Emphasized words and the name of a file or command, as values for a
+   sentence from the text files: th("...", wort=betont(t("..."))) #}
+{% macro betont(text) -%}<strong>{{ text }}</strong>{%- endmacro %}
+{% macro kennung(text) -%}<code>{{ text }}</code>{%- endmacro %}
+
+{# The fixed value lists of a roll, in the language of the page. Written
+   out value by value so that every key stands in the source as a whole -
+   the check for unused and missing texts (tests/test_sprache.py) finds
+   them that way. #}
+{% macro status_text(status) -%}
+{% if status.value == "packed" %}{{ t("status.verpackt") }}{% elif status.value == "in_use" %}{{ t("status.in_nutzung") }}{% else %}{{ t("status.verbraucht") }}{% endif %}
+{%- endmacro %}
+
+{% macro lieferform_text(lieferform) -%}
+{% if lieferform.value == "refill" %}{{ t("begriffe.nachfuellung") }}{% else %}{{ t("begriffe.spule") }}{% endif %}
+{%- endmacro %}
+
+{% macro etikett_status_text(etikett_status) -%}
+{% if etikett_status.value == "printed" %}{{ t("status.etikett_gedruckt") }}{% else %}{{ t("status.etikett_offen") }}{% endif %}
+{%- endmacro %}
+
+{# The same state as a symbol, for the row of a table (E-260). On the
+   roll page there is room for the word. #}
+{% macro etikett_zustand(etikett_status) -%}
+{% if etikett_status.value == "printed" %}{{ zustand("haken", t("status.etikett_gedruckt_name")) }}{% else %}{{ zustand("offen", t("status.etikett_offen_name")) }}{% endif %}
+{%- endmacro %}
+
+{# Colors as badges instead of table rows (E-183, stock summary) -
+   reused from the catalog color choice pattern (E-155), here as pure
+   display. A click leads to the sort view (roll list) when the color
+   can be assigned to exactly one sort; otherwise to the filtered stock
+   overview (feedback from Peter, 2026-11-26). #}
+{# A number of rolls, and how many of them are opened (E-308): "3 (1 offen)".
+   Opened rolls count towards the stock but not towards the minimum stock,
+   so wherever a sum of rolls stands, it says how many are opened - short,
+   and only when there are any (Peter: not much room). `text` is the
+   number already worded ("3 Rollen"), if the place words it. #}
+{% macro rollen_zahl(anzahl, offen, text=none) -%}
+{{ text if text is not none else anzahl }}{% if offen %} <span class="offen-zusatz">{{ t("bestand.offen_zusatz", anzahl=offen) }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro farb_badges(farben, location_id, material_name) %}
+<div class="farb-badges">
+  {% for farbe in farben %}
+  {% if farbe.produkt_id %}
+  <a class="farb-badge" href="/sorten/{{ farbe.produkt_id }}">{{ farbfeld(farbe.hex) }}{{ farbe.name }} · {{ rollen_zahl(farbe.anzahl, farbe.offen) }}</a>
+  {% else %}
+  <a class="farb-badge" href="/?location_id={{ location_id }}&material={{ material_name | urlencode }}&color_name={{ farbe.name | urlencode }}">{{ farbfeld(farbe.hex) }}{{ farbe.name }} · {{ rollen_zahl(farbe.anzahl, farbe.offen) }}</a>
+  {% endif %}
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro schnell_rolle_knopf(product_id) %}
+<form method="post" action="/rollen/neu" class="inline-button-form schnell-rolle-form">
+  <input type="hidden" name="product_id" value="{{ product_id }}">
+  <input type="hidden" name="location_id" class="schnell-rolle-standort">
+  <input type="hidden" name="supply_type" value="spool">
+  <input type="hidden" name="quantity" value="1">
+  <button type="submit" title="{{ t("bausteine.plus_eine_rolle_titel") }}">{{ t("bausteine.plus_eine_rolle") }}</button>
+</form>
+{% endmacro %}
+
+{# Edit and delete buttons of a list row (O-92): the same symbols, titles
+   and confirmation question everywhere. `label` names the entry for
+   screen readers ("Hersteller Bambu Lab bearbeiten"); `aendern` marks a
+   link that changes data (read-only accounts, E-237/E-259). #}
+{% macro knopf_bearbeiten(href, label, aendern=false) -%}
+<a href="{{ href }}" class="button icon-button"{% if aendern %} data-aendern{% endif %} title="{{ t("allgemein.bearbeiten") }}" aria-label="{{ label }}">{{ symbol("bearbeiten") }}</a>
+{%- endmacro %}
+
+{# `frage` is asked before deleting; `gesperrt` disables the button while
+   the entry is still in use - the reason stands once above the list,
+   see sperr_grund_verwendet. #}
+{% macro knopf_loeschen(action, label, frage, gesperrt=false) -%}
+<form method="post" action="{{ action }}" data-rueckfrage="{{ frage }}">
+  <button type="submit" class="icon-button" title="{{ t("allgemein.loeschen") }}" aria-label="{{ label }}"{% if gesperrt %} disabled aria-describedby="sperr-grund-verwendet"{% endif %}>{{ symbol("loeschen") }}</button>
+</form>
+{%- endmacro %}
+
+{# Why some delete buttons are locked: one note per page, shown only when
+   at least one entry is in use (`verwendet` is the set of those ids). #}
+{% macro sperr_grund_verwendet(verwendet, text) -%}
+{% if verwendet %}<p class="sperr-grund" id="sperr-grund-verwendet">{{ text }}</p>{% endif %}
+{%- endmacro %}
+
+{# Colour dot of a sort; grey when no colour is known (O-92: before that
+   the same span with its fallback stood in a dozen templates). #}
+{% macro farbfeld(farbe) -%}
+<span class="swatch" style="background:{{ farbe or '#999' }}"></span>
+{%- endmacro %}
+
+{# State of a roll as a coloured badge with its word - colour never alone
+   (E-51). #}
+{% macro status_badge(status) -%}
+<span class="badge badge-{{ status.value }}">{{ status_text(status) }}</span>
+{%- endmacro %}
+
+{# Table cell with the remaining amount of a roll, sortable by number;
+   "–" when it is not known. #}
+{% macro zelle_restmenge(item) -%}
+<td data-label="{{ t("begriffe.restmenge") }}" data-sort-value="{{ item.remaining_amount if item.remaining_amount is not none else '' }}" class="zahl">{% if item.remaining_amount is not none %}{{ item.remaining_amount | menge }} {{ item.remaining_unit }}{% else %}–{% endif %}</td>
+{%- endmacro %}

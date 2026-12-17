@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck with context %}
+{% block title %}{{ t("modul.katalog.liste.seitentitel") }}{% endblock %}
+{% block content %}
+{# The catalog has no menu entry (E-243); it belongs to "Wareneingang". #}
+{# Came from "Rolle erfassen" (E-292): back leads to the sort form,
+   which itself leads back to "Rolle erfassen". #}
+{% if weiter %}{{ zurueck("/sorten/neu?weiter=" ~ (weiter | urlencode), t("aktion.neue_sorte")) }}
+{% else %}{{ zurueck("/wareneingang", t("menue.wareneingang")) }}{% endif %}
+<h1>{{ t("modul.katalog.name") }}</h1>
+<p class="hint">{{ t("modul.katalog.liste.filamentliste_aus_spoolmandb_e") }}</p>
+
+{% if fehler %}
+<p class="error-hint">{{ fehler }}</p>
+{% endif %}
+
+<form method="get" action="/katalog" class="form card" data-enter-submit>
+  {% if weiter %}<input type="hidden" name="weiter" value="{{ weiter }}">{% endif %}
+  <p class="hint">{{ t("modul.katalog.liste.mehrfachauswahl_mit_strg_cmd") }}</p>
+  <div class="katalog-filter-spalten">
+    <div class="katalog-filter-spalte">
+      <label for="hersteller-auswahl">{{ t("begriffe.hersteller") }}</label>
+      <select id="hersteller-auswahl" name="hersteller" multiple size="8">
+        {% for h in hersteller_optionen %}
+        <option value="{{ h }}" {{ "selected" if h in ausgewaehlte_hersteller }}>{{ h }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="katalog-filter-spalte">
+      <label for="material-auswahl">{{ t("begriffe.material") }}</label>
+      <select id="material-auswahl" name="material" multiple size="8">
+        {% for m in material_optionen %}
+        <option value="{{ m }}" {{ "selected" if m in ausgewaehlte_material }}>{{ m }}</option>
+        {% endfor %}
+      </select>
+      <p class="hint">{{ t("modul.katalog.liste.varianten_wie_pla_oder") }}</p>
+    </div>
+  </div>
+
+  <div class="katalog-filter-aktionen">
+    <button type="submit">{{ t("allgemein.filtern") }}</button>
+    {% if gefiltert %}<a href="/katalog{{ ('?weiter=' ~ (weiter | urlencode)) if weiter }}">{{ t("modul.katalog.liste.auswahl_zuruecksetzen") }}</a>{% endif %}
+  </div>
+</form>
+
+{% if not gefiltert %}
+<p class="empty-hint">{{ t("modul.katalog.liste.bitte_hersteller_und_oder") }}</p>
+{% elif not ergebnisse %}
+<p class="empty-hint">{{ t("modul.katalog.liste.keine_eintraege_zu_dieser") }}</p>
+{% else %}
+<label for="katalog-suche" class="hint">{{ t("modul.katalog.liste.bei_vielen_treffern_zusaetzlich") }}</label>
+<input type="search" id="katalog-suche" placeholder="{{ t("modul.katalog.liste.name_oder_farbcode") }}" value="{{ anfangssuche }}">
+<p class="hint" id="katalog-anzahl" role="status">{{ tn("modul.katalog.liste.eintraege", ergebnisse|length) }}</p>
+<div class="table-scroll">
+<table class="stock-table" id="katalog-tabelle">
+  <thead>
+    <tr>
+      <th scope="col"></th>
+      <th scope="col" data-sort="text">{{ t("begriffe.hersteller") }}</th>
+      <th scope="col" data-sort="text">{{ t("begriffe.name") }}</th>
+      <th scope="col" data-sort="text">{{ t("begriffe.material") }}</th>
+      <th scope="col" data-sort="number" class="zahl">{{ t("modul.katalog.liste.gewicht") }}</th>
+      <th scope="col" data-sort="number" class="zahl">{{ t("modul.katalog.liste.durchmesser") }}</th>
+      <th scope="col"></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for eintrag in ergebnisse %}
+    <tr>
+      <td class="cell-lead">
+        {% if eintrag.color_hex %}
+        <span class="swatch" style="background:#{{ eintrag.color_hex }}"></span>
+        #{{ eintrag.color_hex }}
+        {% else %}–{% endif %}
+      </td>
+      <td data-label="{{ t("begriffe.hersteller") }}">{{ eintrag.manufacturer }}</td>
+      <td data-label="{{ t("begriffe.name") }}">{{ eintrag.name }}</td>
+      <td data-label="{{ t("begriffe.material") }}">{{ eintrag.material }}</td>
+      <td data-label="{{ t("modul.katalog.liste.gewicht") }}" data-sort-value="{{ eintrag.weight or '' }}" class="zahl">{% if eintrag.weight %}{{ eintrag.weight|int }} g{% endif %}</td>
+      <td data-label="{{ t("modul.katalog.liste.durchmesser") }}" data-sort-value="{{ eintrag.diameter or '' }}" class="zahl">{% if eintrag.diameter %}{{ t("allgemein.mm", wert=eintrag.diameter) }}{% endif %}</td>
+      <td>
+        {% if eintrag.id in vorhandene_produkte and weiter %}
+        {# From "Rolle erfassen" (E-292): the sort exists - choose it there. #}
+        <a class="button" href="{{ weiter }}{{ '&' if '?' in weiter else '?' }}product_id={{ vorhandene_produkte[eintrag.id].id }}">{{ t("modul.katalog.liste.bereits_angelegt_auswaehlen") }}</a>
+        {% elif eintrag.id in vorhandene_produkte %}
+        <a class="button" href="/sorten/{{ vorhandene_produkte[eintrag.id].id }}">{{ t("modul.katalog.liste.bereits_angelegt_ansehen") }}</a>
+        {% else %}
+        <a class="button" href="/sorten/neu?katalog_id={{ eintrag.id | urlencode }}{{ ('&weiter=' ~ (weiter | urlencode)) if weiter }}">{{ t("modul.katalog.liste.uebernehmen") }}</a>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<script src="/static/tabellen_suche.js?v={{ js_version }}"></script>
+<script>
+  // Free-text narrowing for many hits (Peter, 2026-11-14: 82 entries for
+  // SUNLU + PLA+ are confusing) - the shared table search (E-294, O-92),
+  // plus the count "x of y" below the field.
+  (function () {
+    var zeilen = document.querySelectorAll("#katalog-tabelle tbody tr");
+    var feld = document.getElementById("katalog-suche");
+    var anzeige = document.getElementById("katalog-anzahl");
+    var gesamt = zeilen.length;
+    var TEXTE = {{ {
+      "eins": t("modul.katalog.liste.eintraege.eins"),
+      "viele": t("modul.katalog.liste.eintraege.viele"),
+      "von": t("modul.katalog.liste.eintraege_von")
+    } | tojson }};
+    // Already prefilled when linked from a mail import position (E-127):
+    // the search applies it right on load.
+    TabellenSuche.einrichten({
+      feld: feld,
+      zeilen: zeilen,
+      danach: function () {
+        var sichtbar = Array.prototype.filter.call(zeilen, function (z) { return !z.hidden; }).length;
+        anzeige.textContent = feld.value.trim()
+          ? Texte.fuellen(TEXTE.von, { sichtbar: sichtbar, gesamt: gesamt })
+          : Texte.fuellen(gesamt === 1 ? TEXTE.eins : TEXTE.viele, { anzahl: gesamt });
+      }
+    });
+  })();
+</script>
+{% endif %}
+{% endblock %}

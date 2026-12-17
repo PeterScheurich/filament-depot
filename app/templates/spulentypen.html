@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, knopf_bearbeiten, knopf_loeschen, sperr_grund_verwendet with context %}
+{% block title %}{{ t("spulentypen.seitentitel") }}{% endblock %}
+{% block content %}
+{{ zurueck("/einstellungen/stammdaten", t("begriffe.stammdaten")) }}
+<h1>{{ t("spulentypen.spulentypen") }}</h1>
+<p class="hint">{{ t("spulentypen.leergewicht_einer_spule_einmal") }}</p>
+
+{% if fehler %}<p class="error-hint">{{ fehler }}</p>{% endif %}
+{# An entry that is still in use cannot be deleted: its bin is locked and
+   this sentence says why (E-264) - no question that is followed by a no. #}
+{% set verwendet = verwendete_ids("spulentypen") %}
+{{ sperr_grund_verwendet(verwendet, t("spulentypen.loeschen_gesperrt")) }}
+{% if gewicht_vorschlag %}<p class="hint">{{ t("spulentypen.leergewicht_laut_katalog_vorausgef") }}</p>{% endif %}
+
+{% if not spulentypen %}
+<p class="empty-hint">{{ t("spulentypen.noch_keine_spulentypen_angelegt") }}</p>
+{% else %}
+<ul class="material-tree">
+  {% for spulentyp in spulentypen %}
+  <li class="material-row">
+    <span class="material-name">
+      {{ spulentyp.label }}
+      <span class="product-sub">{{ spulentyp.empty_weight_g }} g
+        {% if spulentyp.empty_weight_source == "catalog" %}· {{ t("begriffe.aus_katalog") }}{% endif %}</span>
+    </span>
+    <span class="row-actions">
+      {{ knopf_bearbeiten("/spulentypen/" ~ spulentyp.id ~ "/bearbeiten", t("spulentypen.bearbeiten_label", name=spulentyp.label)) }}
+      {{ knopf_loeschen("/spulentypen/" ~ spulentyp.id ~ "/loeschen", t("spulentypen.loeschen_label", name=spulentyp.label), t("allgemein.loeschen_frage", name=spulentyp.label), gesperrt=(spulentyp.id in verwendet)) }}
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+<h2>{{ t("spulentypen.neuen_spulentyp_anlegen") }}</h2>
+<div class="cards-row">
+  <div class="card card-narrow">
+    <form method="post" action="/spulentypen" class="inline-form">
+      {% if gewicht_vorschlag %}
+      <input type="hidden" name="katalog_gewicht_vorschlag" value="{{ gewicht_vorschlag }}">
+      {% endif %}
+      <label for="label">{{ t("begriffe.bezeichnung") }}</label>
+      <input type="text" id="label" name="label" required placeholder="{{ t("spulentypen.z_b_bambu_lab") }}">
+      <label for="empty_weight_g">{{ t("spulentypen.leergewicht_g") }}</label>
+      <input type="number" id="empty_weight_g" name="empty_weight_g" step="0.1" min="0" required
+             value="{{ gewicht_vorschlag if gewicht_vorschlag else '' }}">
+      <button type="submit" aria-label="{{ t("spulentypen.spulentyp_anlegen") }}">{{ t("allgemein.anlegen") }}</button>
+    </form>
+    <p class="hint">{{ t("spulentypen.masse_lassen_sich_danach") }}</p>
+  </div>
+</div>
+
+<script>
+  // An open sort form or order tab refreshes its lists at once
+  // (E-162, stammdaten.js).
+  Stammdaten.melden();
+</script>
+{% endblock %}

@@ -1,0 +1,27 @@
+# Texts of the module in English. Same entries as de.toml.
+
+name = "Label printing"
+beschreibung = "Queue of open labels and export as CSV or Excel."
+seite = "Go to the label queue"
+menue = "Labels"
+
+[etiketten]
+suchen_sorte_standort_id = "Search (filament, location, ID) …"
+seitentitel = "Labels – Filament Depot"
+etiketten = "Labels"
+was_nach_dem_anlegen = "What is still to be done after creating rolls – e.g. filaments created at the PC, tags written later with the phone. Finished rolls disappear from the list by themselves."
+ohne_nfc_tag = "Without NFC tag"
+ohne_gedrucktes_etikett = "Without printed label"
+kein_filter_ausgewaehlt = "No filter selected."
+nichts_offen_alles_abgearbeitet = "Nothing open – everything is done."
+suchen = "Search"
+kein_treffer_fuer_diese = "No match for this search."
+rolle_oeffnen = "Open roll"
+als_csv_exportieren = "Export as CSV"
+als_excel_exportieren = "Export as Excel"
+ausgewaehlte_als_gedruckt_markiere = "Mark selected as printed"
+titel_mit_tags = "Labels & tags"
+alle_auswaehlen = "Select all"
+alle_abwaehlen = "Deselect all"
+auswahl_stand = "{anzahl} of {gesamt} labels shown are selected. Only these are exported and marked."
+rolle_auswaehlen = "Select roll #{nummer}"

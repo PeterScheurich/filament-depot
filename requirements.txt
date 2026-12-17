@@ -1,0 +1,12 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+jinja2==3.1.5
+sqlalchemy==2.1.8
+python-multipart==0.0.20
+openpyxl==3.1.5
+qrcode==8.0
+markdown==3.7
+pywin32==311; sys_platform == "win32"
+# Time zone data for showing local times (E-284) - the slim Docker image
+# has none of its own. Windows uses its own local time instead.
+tzdata>=2024.1; sys_platform != "win32"

@@ -1,0 +1,23 @@
+{# Catalog suggestions on the manufacturer page - directly in the page or
+   delivered later via /hersteller/katalog-vorschlaege (E-146). #}
+{% if katalog_vorschlaege %}
+<h3>{{ t("modul.katalog.vorschlaege.aus_dem_katalog_uebernehmen") }}</h3>
+<div class="cards-row">
+  <div class="card card-narrow">
+    <form method="post" action="/hersteller" class="inline-form">
+      <label for="katalog-hersteller">{{ t("begriffe.hersteller") }}</label>
+      <select id="katalog-hersteller" name="name" required>
+        <option value="" disabled selected>{{ t("allgemein.bitte_waehlen") }}</option>
+        {% for name in katalog_vorschlaege %}
+        <option value="{{ name }}">{{ name }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" aria-label="{{ t("modul.katalog.vorschlaege.hersteller_aus_katalog_anlegen") }}">{{ t("allgemein.anlegen") }}</button>
+    </form>
+  </div>
+</div>
+
+<div class="oder-trenner"><span>{{ t("modul.katalog.vorschlaege.oder") }}</span></div>
+
+<h3>{{ t("modul.katalog.vorschlaege.manuell_anlegen") }}</h3>
+{% endif %}

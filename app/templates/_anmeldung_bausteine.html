@@ -1,0 +1,9 @@
+{# Building blocks of the login module; they use t(), so pages import
+   them "with context":
+   {% from "_anmeldung_bausteine.html" import kontoart with context %} #}
+
+{# What an account may do (admin / standard / read only), in the language
+   of the page. Value by value, so every key stands in the source. #}
+{% macro kontoart(wert) -%}
+{% if wert == "admin" %}{{ t("modul.anmeldung.kontoart.admin") }}{% elif wert == "standard" %}{{ t("modul.anmeldung.kontoart.standard") }}{% else %}{{ t("modul.anmeldung.kontoart.nur_lesen") }}{% endif %}
+{%- endmacro %}

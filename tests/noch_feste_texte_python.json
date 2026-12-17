@@ -1,0 +1,9 @@
+{
+ "core/color_names.py": 2,
+ "core/migrationen.py": 1,
+ "core/sprache.py": 1,
+ "main.py": 3,
+ "modules/katalog/material_wiki_titles.py": 1,
+ "modules/katalog/source.py": 1,
+ "modules/konnektoren/bambu_bestellmail.py": 2
+}

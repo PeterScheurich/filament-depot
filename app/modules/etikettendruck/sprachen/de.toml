@@ -1,0 +1,29 @@
+# Texte des Moduls auf Deutsch. Schlüssel: modul.etikettendruck.<Eintrag>
+# name, beschreibung: Modul-Seite · internet: was es im Internet aufruft ·
+# seite: Linktext zur eigenen Seite · menue: Eintrag im Hauptmenü
+
+name = "Etikettendruck"
+beschreibung = "Warteschlange offener Etiketten und Export als CSV oder Excel."
+seite = "Zur Etiketten-Warteschlange"
+menue = "Etiketten"
+
+[etiketten]
+suchen_sorte_standort_id = "Suchen (Sorte, Standort, ID) …"
+seitentitel = "Etiketten – Filament Depot"
+etiketten = "Etiketten"
+was_nach_dem_anlegen = "Was nach dem Anlegen noch nachzuarbeiten ist – z. B. Sorten am PC angelegt, Tags erst später am Handy geschrieben. Erledigte Rollen verschwinden von selbst aus der Liste."
+ohne_nfc_tag = "Ohne NFC-Tag"
+ohne_gedrucktes_etikett = "Ohne gedrucktes Etikett"
+kein_filter_ausgewaehlt = "Kein Filter ausgewählt."
+nichts_offen_alles_abgearbeitet = "Nichts offen – alles abgearbeitet."
+suchen = "Suchen"
+kein_treffer_fuer_diese = "Kein Treffer für diese Suche."
+rolle_oeffnen = "Rolle öffnen"
+als_csv_exportieren = "Als CSV exportieren"
+als_excel_exportieren = "Als Excel exportieren"
+ausgewaehlte_als_gedruckt_markiere = "Ausgewählte als gedruckt markieren"
+titel_mit_tags = "Etiketten & Tags"
+alle_auswaehlen = "Alle auswählen"
+alle_abwaehlen = "Alle abwählen"
+auswahl_stand = "{anzahl} von {gesamt} angezeigten Etiketten ausgewählt. Exportiert und markiert werden nur diese."
+rolle_auswaehlen = "Rolle #{nummer} auswählen"

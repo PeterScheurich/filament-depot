@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% from "_macros.html" import verweis, speichern_leiste, zurueck, farbfeld with context %}
+{% block title %}{{ t("rolle_neu.seitentitel") }}{% endblock %}
+{% block content %}
+{% if aus_inventur %}{{ zurueck("/inventur", t("modul.inventur.titel")) }}{% else %}{{ zurueck("/wareneingang", t("menue.wareneingang")) }}{% endif %}
+<h1>{{ t("aktion.rolle_erfassen") }}</h1>
+
+{% if hinweis == "standort_fehlt" %}
+<p class="hint" id="standort-hinweis">{{ th("rolle_neu.standort_fehlt", link=verweis("/einstellungen/vorbelegung", t("geraet.pfad"))) }}</p>
+<script>
+  setTimeout(function () {
+    var el = document.getElementById("standort-hinweis");
+    if (el) el.remove();
+  }, 6000);
+</script>
+{% endif %}
+
+{% if not products or not locations %}
+<p class="empty-hint">{{ th("rolle_neu.braucht_erst", sorte=verweis("/sorten/neu", t("begriffe.sorte")), standort=verweis("/standorte", t("begriffe.standort"))) }}</p>
+{% else %}
+<form method="post" action="/rollen/neu" class="form">
+  {% if aus_inventur %}<input type="hidden" name="inventur" value="true">{% endif %}
+  {% if not selected_product_id %}
+  <p class="hint">{{ t("rolle_neu.sorte_eingrenzen_um_sie") }}</p>
+  <label for="filter-hersteller">{{ t("begriffe.hersteller") }}</label>
+  <select id="filter-hersteller">
+    <option value="">{{ t("rolle_neu.alle") }}</option>
+    {% for h in hersteller_optionen %}
+    <option value="{{ h }}">{{ h }}</option>
+    {% endfor %}
+  </select>
+
+  <label for="filter-material">{{ t("begriffe.material") }}</label>
+  <select id="filter-material">
+    <option value="">{{ t("rolle_neu.alle") }}</option>
+    {% for m in material_optionen %}
+    <option value="{{ m }}">{{ m }}</option>
+    {% endfor %}
+  </select>
+
+  <label for="filter-farbe">{{ t("begriffe.farbe") }}</label>
+  <select id="filter-farbe">
+    <option value="">{{ t("rolle_neu.alle") }}</option>
+    {% for f in farbe_optionen %}
+    <option value="{{ f }}">{{ f }}</option>
+    {% endfor %}
+  </select>
+  {% endif %}
+
+  {# The sort is given: then it is a text, not a field - the label
+     names it without pointing to a field that is not there. #}
+  <label {% if selected_product_id %}id="sorte-name"{% else %}for="product_id"{% endif %}>{{ t("begriffe.sorte") }}</label>
+  {% if selected_product_id %}
+  <p class="fixed-value" aria-labelledby="sorte-name">
+    {{ farbfeld(vorbelegtes_produkt.color_hex) }}
+    {{ vorbelegtes_sorten_label }}
+  </p>
+  <input type="hidden" name="product_id" value="{{ selected_product_id }}">
+  {% else %}
+  <select id="product_id" name="product_id" required>
+    <option value="" disabled selected>{{ t("allgemein.bitte_waehlen") }}</option>
+    {% for product in products %}
+    <option value="{{ product.id }}">{{ product.anzeigename }}</option>
+    {% endfor %}
+  </select>
+  {# A sort that does not exist yet (E-292): create it and come back here,
+     with it already chosen. Material or manufacturer missing as well? The
+     sort form has its own links for those. #}
+  <a href="/sorten/neu?weiter={{ weiter_hierher | urlencode }}" class="add-missing-link">{{ t("rolle_neu.sorte_fehlt") }}</a>
+  {% endif %}
+
+  <label for="location_id">{{ t("begriffe.standort") }}</label>
+  <select id="location_id" name="location_id" required>
+    <option value="" disabled {{ "selected" if not selected_location_id }}>{{ t("allgemein.bitte_waehlen") }}</option>
+    {% for location in locations %}
+    <option value="{{ location.id }}" {{ "selected" if location.id == selected_location_id }}>{{ location.name }}</option>
+    {% endfor %}
+  </select>
+
+  <div id="lager-feld" style="display:none; flex-direction:column; gap:0.4rem;">
+    <label for="storage_id">{{ t("begriffe.lager") }}</label>
+    <select id="storage_id" name="storage_id"></select>
+  </div>
+  <p id="lager-leer-hinweis" class="hint" style="display:none;">{{ th("rolle_neu.kein_lager", link=verweis("/lager", t("rolle_neu.einstellungen_lager"))) }}</p>
+
+  <fieldset>
+    <legend>{{ t("begriffe.lieferform") }}</legend>
+    <label><input type="radio" name="supply_type" value="spool" checked> {{ t("begriffe.spule") }}</label>
+    <label><input type="radio" name="supply_type" value="refill"> {{ t("begriffe.nachfuellung") }}</label>
+  </fieldset>
+
+  <label for="quantity">{{ t("rolle_neu.anzahl") }}</label>
+  <input type="number" id="quantity" name="quantity" value="1" min="1" step="1" required>
+
+  {{ speichern_leiste(t("rolle_neu.erfassen")) }}
+</form>
+
+<script>
+  // Narrow down the sort selection step by step (manufacturer/material/
+  // color) instead of one single long list - important for the mobile
+  // goods receipt with a growing number of sorts (Peter, 2026-11-14,
+  // O-29). Filtered purely in the browser, no page reload needed.
+  (function () {
+    var filterHersteller = document.getElementById("filter-hersteller");
+    if (!filterHersteller) return; // the sort was already fixed beforehand (A-65)
+
+    var alleProdukte = {{ produkte_daten | tojson }};
+    var filterMaterial = document.getElementById("filter-material");
+    var filterFarbe = document.getElementById("filter-farbe");
+    var sorteSelect = document.getElementById("product_id");
+
+    function aktualisieren() {
+      var h = filterHersteller.value;
+      var m = filterMaterial.value;
+      var f = filterFarbe.value;
+      var bisherigerWert = sorteSelect.value;
+      var vorhandeneWerte = [];
+
+      sorteSelect.innerHTML = "";
+      var platzhalter = document.createElement("option");
+      platzhalter.value = "";
+      platzhalter.disabled = true;
+      platzhalter.textContent = {{ t("allgemein.bitte_waehlen") | tojson }};
+      sorteSelect.appendChild(platzhalter);
+
+      alleProdukte.forEach(function (produkt) {
+        if (h && produkt.hersteller !== h) return;
+        if (m && produkt.material !== m) return;
+        if (f && produkt.farbe !== f) return;
+        var option = document.createElement("option");
+        option.value = String(produkt.id);
+        option.textContent = produkt.label;
+        sorteSelect.appendChild(option);
+        vorhandeneWerte.push(String(produkt.id));
+      });
+
+      if (vorhandeneWerte.indexOf(bisherigerWert) !== -1) {
+        sorteSelect.value = bisherigerWert;
+      } else {
+        platzhalter.selected = true;
+      }
+    }
+
+    filterHersteller.addEventListener("change", aktualisieren);
+    filterMaterial.addEventListener("change", aktualisieren);
+    filterFarbe.addEventListener("change", aktualisieren);
+  })();
+</script>
+
+<script>
+  // Storage selection depending on the chosen location (O-35/E-142):
+  // only visible if the location has the function switched on;
+  // preselected with its default storage, changeable.
+  (function () {
+    var lagerJeStandort = {{ lager_je_standort | tojson }};
+    var aktiveStandorte = {{ lager_aktive_standort_ids | tojson }};
+    // A storage given by the page that led here (inventory check of one
+    // storage, E-279) wins over the default storage, once.
+    var vorgewaehltesLager = {{ selected_storage_id | tojson }};
+    // Default storage per base material (E-291): {location: {base material: storage}}
+    // and the base material of every sort - the same rule as
+    // app/core/lager.py on the server.
+    var materialStandards = {{ material_standards | tojson }};
+    var basisJeSorte = {{ basis_je_sorte | tojson }};
+    var standortSelect = document.getElementById("location_id");
+    var sorteFeld = document.querySelector('[name="product_id"]');
+    var lagerFeld = document.getElementById("lager-feld");
+    var lagerSelect = document.getElementById("storage_id");
+    var leerHinweis = document.getElementById("lager-leer-hinweis");
+    // Chosen by hand: a later change of the sort leaves it alone.
+    var vonHand = false;
+
+    function vorschlag(standortId, lager) {
+      if (vorgewaehltesLager) return vorgewaehltesLager;
+      var basis = basisJeSorte[sorteFeld ? sorteFeld.value : ""];
+      var jeMaterial = materialStandards[standortId] || {};
+      if (basis && jeMaterial[basis]) return jeMaterial[basis];
+      var standard = lager.filter(function (eintrag) { return eintrag.standard; })[0];
+      return standard ? standard.id : null;
+    }
+
+    function aktualisieren() {
+      var standortId = parseInt(standortSelect.value, 10);
+      var lager = lagerJeStandort[standortId] || [];
+      var ziel = vorschlag(standortId, lager);
+      lagerSelect.innerHTML = "";
+      lager.forEach(function (eintrag) {
+        var option = document.createElement("option");
+        option.value = String(eintrag.id);
+        option.textContent = eintrag.name;
+        if (eintrag.id === ziel) option.selected = true;
+        lagerSelect.appendChild(option);
+      });
+      var standortHatFunktion = aktiveStandorte.indexOf(standortId) !== -1;
+      lagerFeld.style.display = lager.length ? "flex" : "none";
+      leerHinweis.style.display = standortHatFunktion && !lager.length ? "" : "none";
+    }
+
+    standortSelect.addEventListener("change", function () {
+      vorgewaehltesLager = null;
+      vonHand = false;
+      aktualisieren();
+    });
+    if (sorteFeld && sorteFeld.tagName === "SELECT") {
+      sorteFeld.addEventListener("change", function () { if (!vonHand) aktualisieren(); });
+    }
+    lagerSelect.addEventListener("change", function () { vonHand = true; });
+    aktualisieren();
+  })();
+</script>
+
+<script>
+  // Apply the default location (Einstellungen → Vorbelegung) only if the
+  // location is not already fixed here by the context (e.g. via "+" in
+  // the stock overview, A-65) - that is more specific than a general
+  // default.
+  (function () {
+    var hatVorbelegung = {{ "true" if selected_location_id else "false" }};
+    if (hatVorbelegung) return;
+    var feld = document.getElementById("location_id");
+    // change: the storage selection (see above) listens to it.
+    if (feld) StandardStandort.vorbelegen(feld, { change: true });
+  })();
+</script>
+{% endif %}
+{% endblock %}

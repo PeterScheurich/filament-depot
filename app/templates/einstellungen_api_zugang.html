@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, knopf_bearbeiten, knopf_loeschen with context %}
+{# API access (E-115, E-286): tokens for other programs, first of all
+   Home Assistant. A new token is shown once, right after creating it -
+   only its hash is stored (app/api.py). #}
+{% block title %}{{ t("api.seitentitel") }}{% endblock %}
+{% block content %}
+{{ zurueck("/einstellungen", t("menue.einstellungen")) }}
+<h1>{{ t("api.titel") }}</h1>
+<p class="hint">{{ t("api.erklaerung") }}</p>
+
+{% if fehler %}<p class="error-hint" role="alert">{{ fehler }}</p>{% endif %}
+
+{% if neues_token %}
+<div class="card" id="neues-token" role="status">
+  <h2 class="karten-titel">{{ t("api.neues_token_titel") }}</h2>
+  <p><strong>{{ t("api.nur_jetzt_sichtbar") }}</strong></p>
+  <label for="token-wert">{{ t("api.token") }}</label>
+  <div class="kopier-reihe">
+    <input type="text" id="token-wert" value="{{ neues_token }}" readonly spellcheck="false">
+    <button type="button" data-kopieren="token-wert" aria-label="{{ t("api.kopieren_feld", feld=t("api.token")) }}">{{ t("api.kopieren") }}</button>
+  </div>
+  <label for="ha-geheimnis">{{ t("api.ha_secrets") }}</label>
+  <div class="kopier-reihe">
+    <input type="text" id="ha-geheimnis" value="{{ ha_geheimnis }}" readonly spellcheck="false">
+    <button type="button" data-kopieren="ha-geheimnis" aria-label="{{ t("api.kopieren_feld", feld=t("api.ha_secrets")) }}">{{ t("api.kopieren") }}</button>
+  </div>
+  <p class="hint" role="status" id="kopier-status"></p>
+</div>
+{% endif %}
+
+<h2>{{ t("api.vorhandene") }}</h2>
+{% if not tokens %}
+<p class="empty-hint">{{ t("api.keine") }}</p>
+{% else %}
+<div class="table-scroll">
+<table class="stock-table">
+  <thead>
+    <tr>
+      <th scope="col">{{ t("begriffe.bezeichnung") }}</th>
+      <th scope="col">{{ t("api.angelegt") }}</th>
+      <th scope="col">{{ t("api.zuletzt_benutzt") }}</th>
+      <th scope="col"><span class="sr-only">{{ t("begriffe.aktionen") }}</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for token in tokens %}
+    <tr>
+      <td data-label="{{ t("begriffe.bezeichnung") }}">{{ token.label }}</td>
+      <td data-label="{{ t("api.angelegt") }}">{{ token.created_at | datum_zeit }}</td>
+      <td data-label="{{ t("api.zuletzt_benutzt") }}">{{ token.last_used_at | datum_zeit if token.last_used_at else t("api.noch_nie") }}</td>
+      <td data-label="{{ t("begriffe.aktionen") }}" class="row-actions">
+        {{ knopf_bearbeiten("/einstellungen/api-zugang/" ~ token.id ~ "/bearbeiten", t("api.umbenennen_label", name=token.label)) }}
+        {{ knopf_loeschen("/einstellungen/api-zugang/" ~ token.id ~ "/loeschen", t("api.loeschen_label", name=token.label), t("api.loeschen_frage", name=token.label)) }}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
+<h2>{{ t("api.anlegen_titel") }}</h2>
+<div class="cards-row">
+  <div class="card card-narrow">
+    <form method="post" action="/einstellungen/api-zugang" class="inline-form">
+      <label for="label">{{ t("begriffe.bezeichnung") }}</label>
+      <input type="text" id="label" name="label" required maxlength="100" placeholder="{{ t("api.bezeichnung_beispiel") }}">
+      <button type="submit" aria-label="{{ t("api.anlegen_label") }}">{{ t("allgemein.anlegen") }}</button>
+    </form>
+    <p class="hint">{{ t("api.nur_lesend_hinweis") }}</p>
+  </div>
+</div>
+
+<h2>{{ t("api.ha_titel") }}</h2>
+<p>{{ t("api.ha_erklaerung") }}</p>
+<ol>
+  <li>{{ t("api.ha_schritt_token") }}</li>
+  <li>{{ t("api.ha_schritt_secrets") }}</li>
+  <li>{{ t("api.ha_schritt_konfiguration") }}</li>
+  <li>{{ t("api.ha_schritt_neustart") }}</li>
+</ol>
+<label for="ha-konfiguration">{{ t("api.ha_konfiguration") }}</label>
+<textarea id="ha-konfiguration" class="code-block" readonly spellcheck="false" rows="{{ ha_konfiguration.count('\n') + 1 }}">{{ ha_konfiguration }}</textarea>
+<div class="kopier-reihe">
+  <button type="button" data-kopieren="ha-konfiguration" aria-label="{{ t("api.kopieren_feld", feld=t("api.ha_konfiguration")) }}">{{ t("api.kopieren") }}</button>
+  <span class="hint" role="status" id="kopier-status-ha"></span>
+</div>
+<p class="hint">{{ t("api.ha_hinweis_standorte") }}</p>
+<p class="hint">{{ t("api.ha_hinweis_erreichbar", adresse=ha_adresse) }}</p>
+
+<script>
+  // Copy a field: the clipboard of the browser where it is allowed (https
+  // or localhost), otherwise the text is selected, so Ctrl+C takes it.
+  (function () {
+    var TEXTE = {{ { "kopiert": t("api.kopiert"), "markiert": t("api.markiert") } | tojson }};
+    document.querySelectorAll("[data-kopieren]").forEach(function (knopf) {
+      knopf.addEventListener("click", function () {
+        var feld = document.getElementById(knopf.dataset.kopieren);
+        var status = knopf.closest(".card") ? document.getElementById("kopier-status")
+                                             : document.getElementById("kopier-status-ha");
+        function markieren() {
+          feld.focus();
+          feld.select();
+          status.textContent = TEXTE.markiert;
+        }
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(feld.value).then(function () {
+            status.textContent = TEXTE.kopiert;
+          }, markieren);
+        } else {
+          markieren();
+        }
+      });
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, knopf_bearbeiten, knopf_loeschen, sperr_grund_verwendet with context %}
+{% block title %}{{ t("standorte.seitentitel") }}{% endblock %}
+{% block content %}
+{{ zurueck("/einstellungen/stammdaten", t("begriffe.stammdaten")) }}
+<h1>{{ t("standorte.standorte") }}</h1>
+
+{% if error %}<p class="error-hint">{{ error }}</p>{% endif %}
+{# An entry that is still in use cannot be deleted: its bin is locked and
+   this sentence says why (E-264) - no question that is followed by a no. #}
+{% set verwendet = verwendete_ids("standorte") %}
+{{ sperr_grund_verwendet(verwendet, t("standorte.loeschen_gesperrt")) }}
+
+<h2>{{ t("standorte.vorhandene_standorte") }}</h2>
+{% if not locations %}
+<p class="empty-hint">{{ t("standorte.noch_keine_standorte_angelegt") }}</p>
+{% else %}
+<ul class="material-tree">
+  {% for location in locations %}
+  <li class="material-row zeile-mittig">
+    <span class="material-name">{{ location.name }}</span>
+    <span class="row-actions">
+      {{ knopf_bearbeiten("/standorte/" ~ location.id ~ "/bearbeiten", t("standorte.bearbeiten_label", name=location.name)) }}
+      {{ knopf_loeschen("/standorte/" ~ location.id ~ "/loeschen", t("standorte.loeschen_label", name=location.name), t("allgemein.loeschen_frage", name=location.name), gesperrt=(location.id in verwendet)) }}
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+<h2>{{ t("standorte.neuen_standort_anlegen") }}</h2>
+<div class="cards-row">
+  <div class="card card-narrow">
+    <form method="post" action="/standorte" class="inline-form">
+      <label for="name">{{ t("begriffe.name") }}</label>
+      <input type="text" id="name" name="name" required placeholder="{{ t("standorte.z_b_stuttgart") }}">
+      <button type="submit" aria-label="{{ t("standorte.standort_anlegen") }}">{{ t("allgemein.anlegen") }}</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

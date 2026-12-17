@@ -1,0 +1,69 @@
+# Texte des Moduls auf Deutsch. Schlüssel: modul.nfc.<Eintrag>
+# name, beschreibung: Modul-Seite · internet: was es im Internet aufruft ·
+# seite: Linktext zur eigenen Seite · menue: Eintrag im Hauptmenü
+
+name = "NFC"
+beschreibung = "Rollen per NFC-Sticker erkennen und Tags beschreiben – mit dem Smartphone (Android, Chrome) oder einem USB-Leser am PC."
+seite = "USB-NFC-Leser am PC einrichten"
+
+[helfer]
+seitentitel = "USB-NFC-Leser am PC – Einstellungen – Filament Depot"
+usb_nfc_leser_am = "USB-NFC-Leser am PC"
+nur_auf_diesem_geraet = "Nur auf diesem Gerät wirksam – jedes Gerät mit eigenem Leser richtet das für sich ein."
+wer_keine_nfc_tags = "Wer keine NFC-Tags per Smartphone schreiben möchte oder kann (z. B. iPhone), kann stattdessen einen USB-NFC-Leser an diesem PC anschließen. Ein kleines, eigenständiges Zusatzprogramm – getrennt von dieser App – übernimmt dann das Lesen/Schreiben; die Rollenseite nutzt es automatisch, sobald es läuft."
+stand_auf_diesem_geraet = "Stand auf diesem Gerät"
+pruefe = "Prüfe …"
+einrichten = "Einrichten"
+programm_herunterladen = "Programm herunterladen"
+heruntergeladene_datei_oeffnen = "Heruntergeladene Datei öffnen"
+nur_dann = "nur dann"
+danach_laeuft_es_automatisch = "Danach läuft es automatisch mit jedem Windows-Start im Hintergrund mit – aber nur, solange tatsächlich ein Leser angeschlossen ist. Rückgängig machen: die Datei im Windows-Autostart-Ordner löschen."
+voraussetzungen = "Voraussetzungen"
+windows_pc_mit_einem = "Windows-PC mit einem PC/SC-fähigen USB-NFC-Leser (getestet: ACS ACR122U) – Windows erkennt ihn meist von selbst, ohne eigene Treiberinstallation"
+die_eigenen_nfc_sticker = "Die eigenen NFC-Sticker (NTAG/Mifare Ultralight) – für andere NFC-Chips nicht getestet"
+technische_einzelheiten_fehlersuch = "Technische Einzelheiten, Fehlersuche"
+download_groesse = "(Windows, ca. 9 MB)"
+dialog_zustimmen = "Im erscheinenden Dialog zustimmen – {nur_dann} richtet es sich ein"
+kein_download = "Kein Download bereitgestellt – diese Installation wurde ohne die Datei {datei} aufgesetzt."
+anleitung_hinweis = "{link} – wird mit dieser Installation mitgeliefert, braucht keine Internetverbindung. Quelltext zusätzlich im Repository ({datei})."
+stand_bereit = "✓ Eingerichtet und bereit – Leser gefunden ({leser})."
+stand_kein_leser = "Eingerichtet, läuft, aber aktuell kein Leser angeschlossen."
+stand_nicht_eingerichtet = "Noch nicht eingerichtet (oder der Leser war beim letzten Windows-Start nicht angeschlossen)."
+stand_veraltet = "Hier läuft noch eine ältere Version des Helfers ({ist}, erwartet wird {soll}). Lade das Programm unten herunter und öffne es – es ersetzt die alte Version."
+stand_nicht_freigegeben = "Der Helfer läuft, diese Adresse ({adresse}) ist bei ihm aber noch nicht freigegeben. Der Knopf öffnet auf diesem PC eine Rückfrage des Helfers; nach „Ja“ ist der Leser hier nutzbar."
+freigeben = "Diese Adresse freigeben"
+freigabe_wartet = "Warte auf die Bestätigung im Fenster des Helfers …"
+freigabe_ausgeblieben = "Keine Freigabe erhalten. Im Fenster des Helfers „Ja“ wählen oder den Knopf erneut drücken."
+
+[anleitung]
+seitentitel = "USB-NFC-Leser am PC – Anleitung – Filament Depot"
+
+# „Tag lesen“ in der Rollenliste (E-288)
+[lesen]
+knopf = "Tag lesen"
+abbrechen = "Lesen abbrechen"
+abgebrochen = "Lesen abgebrochen."
+oeffne = "Rolle gefunden – sie wird geöffnet …"
+unbekannt = "Dieser Tag gehört zu keiner Rolle (Tag-ID: {tag_id}). Er ist leer, fremd oder seine Rolle hat inzwischen einen anderen Tag."
+unbekannt_ohne_id = "Dieser Tag trägt keine Tag-ID der App – er ist leer oder fremd."
+andere_installation = "Dieser Tag wurde von einer anderen Installation der App beschrieben ({adresse})."
+fehler = "Der Tag konnte nicht nachgeschlagen werden. Bitte noch einmal versuchen."
+
+# „Tags umschreiben“ nach einem Umzug auf eine andere Adresse (E-295)
+[umschreiben]
+seitentitel = "Tags umschreiben – Filament Depot"
+titel = "Tags umschreiben"
+link = "Umgezogen auf eine andere Adresse? Tags umschreiben"
+wozu = "Auf jedem Tag steht die Adresse seiner Rolle. Nach einem Umzug der Daten auf eine andere Adresse (z. B. von der Test- auf die echte Installation) öffnet ein Tag am Handy sonst weiterhin die alte. Leg die Tags nacheinander auf: Jeder bekommt die Adresse dieser Installation, Tag-ID und Rolle bleiben gleich. Tags, die schon stimmen, bleiben unverändert."
+adresse = "Neue Adresse auf den Tags:"
+starten = "Umschreiben starten"
+beenden = "Umschreiben beenden"
+beendet = "Umschreiben beendet."
+stand = "Umgeschrieben: {umgeschrieben} · schon aktuell: {aktuell} · übersprungen: {uebersprungen}"
+umgeschrieben = "Rolle #{nummer} ({sorte}): umgeschrieben."
+aktuell = "Rolle #{nummer} ({sorte}): Adresse stimmt schon."
+fehler_schreiben = "Rolle #{nummer}: Schreiben fehlgeschlagen ({meldung}). Tag bitte noch einmal auflegen."
+
+[fehler]
+nicht_bereitgestellt = "Noch nicht bereitgestellt."
+anleitung_fehlt = "Anleitung nicht gefunden."

@@ -1,0 +1,159 @@
+# Texte des Moduls auf Deutsch. Schlüssel: modul.mail_posteingang.<Eintrag>
+# name, beschreibung: Modul-Seite · internet: was es im Internet aufruft ·
+# seite: Linktext zur eigenen Seite · menue: Eintrag im Hauptmenü
+
+name = "Mail-Posteingang"
+beschreibung = "Postfächer nach Bestellmails durchsuchen und Treffer an einen Konnektor übergeben."
+internet = "Verbindet sich mit den eingetragenen Postfächern (IMAP)."
+seite = "Postfächer und Regeln einrichten"
+
+# Page of daily work under "Wareneingang" (E-244).
+[abrufen]
+seitentitel = "Bestellmails abrufen – Wareneingang – Filament Depot"
+titel = "Bestellmails abrufen"
+hinweis = "Durchsucht deine Postfächer nach Bestellmails. Was gefunden wird, wählst du aus, bevor es eingelesen wird."
+knopf = "Bestellmails abrufen"
+laeuft = "Postfächer werden durchsucht …"
+durchsucht = "Durchsucht {postfaecher} nach {regeln}."
+einrichten = "Postfächer und Regeln einrichten"
+nichts_eingerichtet = "Noch nichts eingerichtet. Zum Abrufen braucht es ein Postfach und eine Regel."
+jetzt_einrichten = "Postfach und Regel einrichten"
+keine_aktive_regel = "Keine Regel ist aktiv – es gibt nichts abzurufen."
+regeln_ansehen = "Regeln ansehen"
+ohne_ziel = "Die Regel „{regel}“ hat kein Ziel und wird übersprungen."
+ziel_waehlen = "Ziel wählen"
+gefunden_hinweis = "Wähle ab, was nicht eingelesen werden soll. Abgewählte Mails werden verworfen."
+alle_auswaehlen = "Alle auswählen"
+alle_abwaehlen = "Alle abwählen"
+spalte_einlesen = "Einlesen"
+absender = "Absender"
+betreff = "Betreff"
+datum = "Datum"
+regel = "Regel"
+datum_unbekannt = "unbekannt"
+mail_einlesen = "„{betreff}“ einlesen"
+einlesen = "Ausgewählte einlesen"
+
+[abrufen.postfaecher]
+eins = "{anzahl} Postfach"
+viele = "{anzahl} Postfächer"
+
+[abrufen.regeln]
+eins = "{anzahl} Regel"
+viele = "{anzahl} Regeln"
+
+[abrufen.gefunden]
+eins = "{anzahl} Mail gefunden"
+viele = "{anzahl} Mails gefunden"
+
+# Shared by the pages for setting up.
+[zustand]
+aktiv = "aktiv"
+aus = "aus"
+
+# Mailboxes: the list with the form for a new one, and the page of one mailbox.
+[postfach]
+seitentitel_liste = "Mail-Posteingang – Einstellungen – Filament Depot"
+seitentitel = "{name} – Mail-Posteingang – Filament Depot"
+einleitung = "Gilt für alle Geräte. Ein oder mehrere Postfächer per IMAP durchsuchen und Treffer per Regel einem Konnektor übergeben – reines Lesen, kein Schreibzugriff im Postfach nötig."
+schalter = "Ein- und ausgeschaltet wird der Mail-Posteingang unter {link}."
+schalter_link = "Einstellungen → Module"
+regeln_verwalten = "Regeln verwalten"
+titel_liste = "Postfächer"
+keins = "Noch kein Postfach angelegt."
+loeschen_frage = "„{name}“ wirklich löschen? Alle seine Regeln werden mitgelöscht."
+bearbeiten_label = "Postfach „{name}“ bearbeiten"
+loeschen_label = "Postfach „{name}“ löschen"
+neu = "Neues Postfach anlegen"
+klartext = "Das Kennwort wird im Klartext gespeichert, nicht verschlüsselt – wer Zugriff auf diese Installation oder ihre Datenbank hat, kann es auslesen. Nach Möglichkeit ein App-Passwort statt des Haupt-Kennworts verwenden, wo der Anbieter das anbietet."
+bezeichnung = "Bezeichnung"
+bezeichnung_beispiel = "z. B. T-Online"
+server = "IMAP-Server"
+server_beispiel = "z. B. secureimap.t-online.de"
+port = "Port"
+ordner = "Ordner"
+ordner_hinweis = "Standard „INBOX“ (Posteingang) – anders, falls Mails per Mail-Programm-Regel schon in einen Unterordner einsortiert werden."
+benutzername = "Benutzername"
+kennwort = "Kennwort"
+kennwort_behalten = "Leer lassen, um das gespeicherte Kennwort zu behalten. Es wird hier nicht angezeigt."
+kennwort_fehlt = "Noch kein Kennwort gespeichert, zum Beispiel nach dem Import einer Sicherung – bitte eingeben."
+ohne_kennwort = "Kennwort fehlt"
+testen = "Verbindung testen"
+test_laeuft = "Teste …"
+test_ok = "✓ Verbindung erfolgreich."
+test_fehler = "Test konnte nicht ausgeführt werden (keine Verbindung zum Server?)."
+anlegen = "Postfach anlegen"
+zugangsdaten = "Zugangsdaten"
+aktiv = "Aktiv"
+aktiv_hinweis = "Aus = seine Regeln werden beim Abrufen übersprungen."
+regeln = "Regeln"
+keine_regel = "Noch keine Regel für dieses Postfach."
+
+# Rules: the list with the form for a new one, and the form of one rule.
+# Period and target of a rule: E-244.
+[regel]
+seitentitel_liste = "Regeln – Mail-Posteingang – Filament Depot"
+seitentitel = "Regel bearbeiten – Mail-Posteingang – Filament Depot"
+titel_liste = "Regeln"
+titel = "Regel bearbeiten"
+einleitung = "Eigene Seite, unabhängig vom einzelnen Postfach – praktisch z. B. beim Umzug auf eine andere Mailadresse: nur das Postfach wechseln, die Regel bleibt bestehen."
+kein_postfach = "Noch kein Postfach angelegt – {link}."
+kein_postfach_link = "erst eins anlegen"
+keine = "Noch keine Regel angelegt – ohne Regel wird beim Abrufen nichts eingelesen."
+absender_zeigt = "Absender enthält „{wert}“"
+betreff_zeigt = "Betreff enthält „{wert}“"
+text_zeigt = "Text enthält „{wert}“"
+bearbeiten_label = "Regel „{name}“ bearbeiten"
+loeschen_label = "Regel „{name}“ löschen"
+neu = "Neue Regel anlegen"
+kriterien_hinweis = "Alle ausgefüllten Felder müssen zutreffen (UND) – mindestens eins ist nötig. Jedes Feld sucht wortweise: alle Wörter müssen vorkommen, Reihenfolge und Text dazwischen egal (z. B. passt „Bestellung bestätigt“ auch auf „Bestellung EN799910621415043072 wurde bestätigt“). Passt eine Mail auf mehrere aktive Regeln, werden alle angewendet."
+postfach = "Postfach"
+bezeichnung = "Bezeichnung"
+bezeichnung_beispiel = "z. B. Bambu-Lab-Bestellungen"
+absender_enthaelt = "Absender enthält"
+absender_beispiel = "z. B. bambulab.com"
+betreff_enthaelt = "Betreff enthält"
+betreff_beispiel = "z. B. Bestellung"
+text_enthaelt = "Text enthält"
+aktiv = "Aktiv"
+anlegen = "Regel anlegen"
+kriterium_fehlt = "Bitte mindestens ein Kriterium angeben."
+postfach_fehlt = "Das gewählte Postfach gibt es nicht mehr."
+zeitraum = "Zeitraum (Tage)"
+zeitraum_hinweis = "So viele Tage zurück durchsucht jeder Abruf das Postfach – immer komplett, auch schon gelesene Mails. Was schon eingelesen ist, wird erkannt."
+ziel = "Gefundene Mails gehen an"
+ziel_fehlt = "Bitte mindestens ein Ziel für die gefundenen Mails wählen."
+ziel_kurz = "Ziel:"
+kein_ziel = "kein Ziel"
+abrufen = "Abrufen"
+regel_abrufen = "Nur die Regel „{regel}“ abrufen"
+laeuft = "Postfach wird durchsucht …"
+
+[regel.tage]
+eins = "letzter Tag"
+viele = "letzte {anzahl} Tage"
+
+# What can go wrong: a page that does not exist, a mailbox that cannot be read.
+[fehler]
+postfach_nicht_gefunden = "Postfach nicht gefunden"
+kennwort_fehlt = "Bitte das Kennwort des Postfachs eingeben – es ist noch keins gespeichert."
+regel_nicht_gefunden = "Regel nicht gefunden"
+verbindung = "Verbindung zu {host} fehlgeschlagen: {fehler}"
+anmeldung = "Anmeldung fehlgeschlagen: {fehler}"
+ordner = "Ordner „{ordner}“ nicht gefunden."
+suche = "Suche im Postfach fehlgeschlagen."
+
+# Answers after fetching and taking over.
+[meldung]
+keine_aktive_regel = "Keine aktive Regel an einem aktiven Postfach – nichts abgerufen."
+ergebnis = "„{regel}“: {geprueft} geprüft, {passend} passend."
+fehler = "„{regel}“: Fehler – {fehler}"
+eingelesen = "{mails}, {positionen}."
+
+[meldung.mails_eingelesen]
+eins = "{anzahl} Mail eingelesen"
+viele = "{anzahl} Mails eingelesen"
+
+[meldung.neue_positionen]
+eins = "{anzahl} neue Position"
+viele = "{anzahl} neue Positionen"

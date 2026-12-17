@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_macros.html" import verweis with context %}
+{% block title %}{{ t("wareneingang.seitentitel") }}{% endblock %}
+{% block content %}
+{# One place for "the parcel has arrived" (E-239). The page builds nothing
+   of its own: every tile opens a page that existed before. Same tile
+   component as the settings overview (E-149); tiles of a module only while
+   the module is on (E-103). #}
+<h1>{{ t("wareneingang.titel") }}</h1>
+<p class="hint">{{ t("wareneingang.hinweis") }}</p>
+
+<h2>{{ t("wareneingang.aufnehmen") }}</h2>
+<div class="kacheln">
+  {% if mail_posteingang_aktiv %}
+  <a class="kachel" href="/wareneingang/postfach">
+    <strong>{{ t("wareneingang.aus_postfach") }}</strong>
+    <span>{{ t("wareneingang.aus_postfach_text") }}</span>
+    {% if funde %}<span class="kachel-stand">{{ tn("wareneingang.funde_warten", funde) }}</span>{% endif %}
+  </a>
+  {% endif %}
+  {% if konnektoren_aktiv %}
+  <a class="kachel" href="/wareneingang/bambu-bestellmail">
+    <strong>{{ t("wareneingang.aus_datei") }}</strong>
+    <span>{{ t("wareneingang.aus_datei_text") }}</span>
+  </a>
+  {% endif %}
+  <a class="kachel" href="/rollen/neu">
+    <strong>{{ t("wareneingang.von_hand") }}</strong>
+    <span>{{ t("wareneingang.von_hand_text") }}</span>
+  </a>
+</div>
+
+{% if konnektoren_aktiv %}
+{# Whatever read an order, its positions end up on this one page (E-240). #}
+<h2>{{ t("wareneingang.eingelesenes") }}</h2>
+<div class="kacheln">
+  <a class="kachel" href="/wareneingang/positionen">
+    <strong>{{ t("wareneingang.positionen") }}</strong>
+    <span>{{ t("wareneingang.positionen_text") }}</span>
+    <span class="kachel-stand">{{ tn("wareneingang.positionen_offen", offene_positionen) if offene_positionen else t("wareneingang.keine_positionen") }}</span>
+  </a>
+</div>
+{% endif %}
+
+<h2>{{ t("wareneingang.sorte_fehlt") }}</h2>
+<p class="hint">{{ t("wareneingang.sorte_fehlt_hinweis") }}</p>
+<div class="kacheln">
+  {% if katalog_aktiv %}
+  <a class="kachel" href="/katalog">
+    <strong>{{ t("wareneingang.aus_katalog") }}</strong>
+    <span>{{ t("wareneingang.aus_katalog_text") }}</span>
+  </a>
+  {% endif %}
+  <a class="kachel" href="/sorten/neu">
+    <strong>{{ t("wareneingang.sorte_von_hand") }}</strong>
+    <span>{{ t("wareneingang.sorte_von_hand_text") }}</span>
+  </a>
+</div>
+
+<h2>{{ t("wareneingang.markieren") }}</h2>
+{% if nfc_aktiv or etikettendruck_aktiv %}
+{# /etiketten lists the rolls without tag and with an open label - it is
+   served while either of the two modules is on. #}
+<div class="kacheln">
+  <a class="kachel" href="/etiketten">
+    <strong>{{ t("wareneingang.noch_zu_markieren") }}</strong>
+    <span>{{ t("wareneingang.noch_zu_markieren_text") }}</span>
+    <span class="kachel-stand">
+      {%- if not ohne_tag and not etikett_offen -%}
+      {{ t("wareneingang.alles_markiert") }}
+      {%- else -%}
+      {%- if nfc_aktiv %}{{ tn("wareneingang.ohne_tag", ohne_tag) }}{% endif -%}
+      {%- if nfc_aktiv and etikettendruck_aktiv %} · {% endif -%}
+      {%- if etikettendruck_aktiv %}{{ tn("wareneingang.etikett_offen", etikett_offen) }}{% endif -%}
+      {%- endif -%}
+    </span>
+  </a>
+</div>
+{% else %}
+{# Base product without both modules: the number of the roll is the mark. #}
+<p>{{ th("wareneingang.ohne_module", rollen=verweis("/rollen", t("menue.rollen"))) }}</p>
+<p><a class="ziel-24" href="/einstellungen/module">{{ t("wareneingang.module_einschalten") }}</a></p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,157 @@
+# Texts of the module in English. Same entries as de.toml.
+
+name = "Mail inbox"
+beschreibung = "Search mailboxes for order mails and pass matches on to a connector."
+internet = "Connects to the mailboxes you entered (IMAP)."
+seite = "Set up mailboxes and rules"
+
+# Page of daily work under "Goods received" (E-244).
+[abrufen]
+seitentitel = "Fetch order mails – Goods received – Filament Depot"
+titel = "Fetch order mails"
+hinweis = "Searches your mailboxes for order mails. You choose among what is found before it is read in."
+knopf = "Fetch order mails"
+laeuft = "Searching the mailboxes …"
+durchsucht = "Searches {postfaecher} with {regeln}."
+einrichten = "Set up mailboxes and rules"
+nichts_eingerichtet = "Nothing set up yet. Fetching needs a mailbox and a rule."
+jetzt_einrichten = "Set up a mailbox and a rule"
+keine_aktive_regel = "No rule is active – there is nothing to fetch."
+regeln_ansehen = "View the rules"
+ohne_ziel = "The rule “{regel}” has no target and is skipped."
+ziel_waehlen = "Choose a target"
+gefunden_hinweis = "Deselect what should not be read in. Deselected mails are discarded."
+alle_auswaehlen = "Select all"
+alle_abwaehlen = "Deselect all"
+spalte_einlesen = "Read in"
+absender = "Sender"
+betreff = "Subject"
+datum = "Date"
+regel = "Rule"
+datum_unbekannt = "unknown"
+mail_einlesen = "Read in “{betreff}”"
+einlesen = "Read in selected"
+
+[abrufen.postfaecher]
+eins = "{anzahl} mailbox"
+viele = "{anzahl} mailboxes"
+
+[abrufen.regeln]
+eins = "{anzahl} rule"
+viele = "{anzahl} rules"
+
+[abrufen.gefunden]
+eins = "{anzahl} mail found"
+viele = "{anzahl} mails found"
+
+# Shared by the pages for setting up.
+[zustand]
+aktiv = "active"
+aus = "off"
+
+# Mailboxes: the list with the form for a new one, and the page of one mailbox.
+[postfach]
+seitentitel_liste = "Mail inbox – Settings – Filament Depot"
+seitentitel = "{name} – Mail inbox – Filament Depot"
+einleitung = "Applies to all devices. Searches one or more mailboxes via IMAP and passes matches on to a connector by rule – read only, no write access to the mailbox needed."
+schalter = "The mail inbox is switched on and off under {link}."
+schalter_link = "Settings → Modules"
+regeln_verwalten = "Manage rules"
+titel_liste = "Mailboxes"
+keins = "No mailbox yet."
+loeschen_frage = "Really delete “{name}”? All its rules are deleted with it."
+bearbeiten_label = "Edit mailbox “{name}”"
+loeschen_label = "Delete mailbox “{name}”"
+neu = "Create a new mailbox"
+klartext = "The password is stored in plain text, not encrypted – anyone with access to this installation or its database can read it. Where the provider offers one, use an app password instead of the main password."
+bezeichnung = "Name"
+bezeichnung_beispiel = "e.g. T-Online"
+server = "IMAP server"
+server_beispiel = "e.g. secureimap.t-online.de"
+port = "Port"
+ordner = "Folder"
+ordner_hinweis = "Default “INBOX” – different if a rule of your mail program already sorts the mails into a subfolder."
+benutzername = "User name"
+kennwort = "Password"
+kennwort_behalten = "Leave empty to keep the stored password. It is not shown here."
+kennwort_fehlt = "No password stored yet, for example after importing a backup – please enter it."
+ohne_kennwort = "Password missing"
+testen = "Test connection"
+test_laeuft = "Testing …"
+test_ok = "✓ Connection successful."
+test_fehler = "The test could not be run (no connection to the server?)."
+anlegen = "Create mailbox"
+zugangsdaten = "Access data"
+aktiv = "Active"
+aktiv_hinweis = "Off = its rules are skipped when fetching."
+regeln = "Rules"
+keine_regel = "No rule for this mailbox yet."
+
+# Rules: the list with the form for a new one, and the form of one rule.
+# Period and target of a rule: E-244.
+[regel]
+seitentitel_liste = "Rules – Mail inbox – Filament Depot"
+seitentitel = "Edit rule – Mail inbox – Filament Depot"
+titel_liste = "Rules"
+titel = "Edit rule"
+einleitung = "A page of its own, independent of the single mailbox – handy e.g. when moving to another mail address: only the mailbox changes, the rule stays."
+kein_postfach = "No mailbox yet – {link}."
+kein_postfach_link = "add one first"
+keine = "No rule yet – without a rule nothing is read in when fetching."
+absender_zeigt = "sender contains “{wert}”"
+betreff_zeigt = "subject contains “{wert}”"
+text_zeigt = "text contains “{wert}”"
+bearbeiten_label = "Edit rule “{name}”"
+loeschen_label = "Delete rule “{name}”"
+neu = "Create a new rule"
+kriterien_hinweis = "All fields filled in must match (AND) – at least one is needed. Every field searches word by word: all words must occur, their order and the text in between do not matter (e.g. “order confirmed” also matches “order EN799910621415043072 has been confirmed”). If a mail matches several active rules, all of them are applied."
+postfach = "Mailbox"
+bezeichnung = "Name"
+bezeichnung_beispiel = "e.g. Bambu Lab orders"
+absender_enthaelt = "Sender contains"
+absender_beispiel = "e.g. bambulab.com"
+betreff_enthaelt = "Subject contains"
+betreff_beispiel = "e.g. order"
+text_enthaelt = "Text contains"
+aktiv = "Active"
+anlegen = "Create rule"
+kriterium_fehlt = "Please enter at least one criterion."
+postfach_fehlt = "The chosen mailbox no longer exists."
+zeitraum = "Period (days)"
+zeitraum_hinweis = "Every fetch searches the mailbox this many days back – always completely, including mails already read. What has already been read in is recognized."
+ziel = "Mails found go to"
+ziel_fehlt = "Please choose at least one target for the mails found."
+ziel_kurz = "Target:"
+kein_ziel = "no target"
+abrufen = "Fetch"
+regel_abrufen = "Fetch only the rule “{regel}”"
+laeuft = "Searching the mailbox …"
+
+[regel.tage]
+eins = "last day"
+viele = "last {anzahl} days"
+
+# What can go wrong: a page that does not exist, a mailbox that cannot be read.
+[fehler]
+postfach_nicht_gefunden = "Mailbox not found"
+kennwort_fehlt = "Please enter the password of the mailbox – none is stored yet."
+regel_nicht_gefunden = "Rule not found"
+verbindung = "Connection to {host} failed: {fehler}"
+anmeldung = "Sign-in failed: {fehler}"
+ordner = "Folder “{ordner}” not found."
+suche = "Searching the mailbox failed."
+
+# Answers after fetching and taking over.
+[meldung]
+keine_aktive_regel = "No active rule on an active mailbox – nothing fetched."
+ergebnis = "“{regel}”: {geprueft} checked, {passend} matching."
+fehler = "“{regel}”: error – {fehler}"
+eingelesen = "{mails}, {positionen}."
+
+[meldung.mails_eingelesen]
+eins = "{anzahl} mail read in"
+viele = "{anzahl} mails read in"
+
+[meldung.neue_positionen]
+eins = "{anzahl} new item"
+viele = "{anzahl} new items"

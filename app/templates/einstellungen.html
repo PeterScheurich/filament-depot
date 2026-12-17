@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}{{ t("einstellungen.seitentitel") }}{% endblock %}
+{% block content %}
+<h1>{{ t("menue.einstellungen") }}</h1>
+
+{% if fehler %}<p class="error-hint">{{ fehler }}</p>{% endif %}
+{% if erfolg %}<p class="hint">{{ erfolg }}</p>{% endif %}
+
+{# Overview instead of one long page (E-149): organized by WHERE a
+   setting applies - for the whole installation or only in this browser
+   (Peter stumbled over the default location missing on the smartphone,
+   2026-11-17). Device settings first: the installation is usually set
+   up once, but devices again and again (E-150). #}
+
+<h2>{{ t("einstellungen.auf_diesem_geraet") }}</h2>
+<p class="hint">{{ t("einstellungen.nur_in_diesem_browser") }}</p>
+<div class="kacheln">
+  <a class="kachel" href="/einstellungen/darstellung">
+    <strong>{{ t("geraet.darstellung") }}</strong>
+    <span>{{ t("einstellungen.hell_dunkel_schriftgroesse_inhalts") }}</span>
+  </a>
+  <a class="kachel" href="/einstellungen/vorbelegung">
+    <strong>{{ t("geraet.vorbelegung") }}</strong>
+    <span>{{ t("einstellungen.vorbelegung_kachel") }}</span>
+    <span class="kachel-stand" id="geraet-stand"></span>
+  </a>
+  {% if nfc_aktiv %}
+  <a class="kachel" href="/einstellungen/nfc-pc-helfer">
+    <strong>{{ t("einstellungen.usb_nfc_leser_am") }}</strong>
+    <span>{{ t("einstellungen.tags_per_usb_leser") }}</span>
+    <span class="kachel-stand" id="nfc-pc-stand"></span>
+  </a>
+  {% endif %}
+</div>
+
+<h2>{{ t("einstellungen.fuer_alle_geraete") }}</h2>
+<p class="hint">{{ t("einstellungen.gilt_fuer_die_ganze") }}</p>
+<div class="kacheln">
+  <a class="kachel" href="/einstellungen/stammdaten">
+    <strong>{{ t("begriffe.stammdaten") }}</strong>
+    <span>{{ t("einstellungen.standorte_lager_hersteller_materia") }}</span>
+  </a>
+  <a class="kachel" href="/einstellungen/module">
+    <strong>{{ t("module.titel") }}</strong>
+    <span>{{ t("einstellungen.zusatzfunktionen_ein_und_ausschalt") }}</span>
+    <span class="kachel-stand">{% for modul, aktiv in module_stand %}{{ t(modul.text("name")) }} {{ t("module.an") if aktiv else t("module.aus") }}{{ " · " if not loop.last }}{% endfor %}</span>
+  </a>
+  <a class="kachel" href="/einstellungen/anmeldung">
+    <strong>{{ t("modul.anmeldung.name") }}</strong>
+    <span>{{ t("einstellungen.anmeldung_an") if anmeldung_aktiv else t("einstellungen.anmeldung_aus") }}</span>
+  </a>
+  {# Tiles of modules only while the module is on (E-103: a module that is
+     off disappears completely). Switched on under "Module". Only what is
+     set up belongs here - reading orders in is daily work and lies under
+     "Wareneingang" (E-242). #}
+  {% if mail_posteingang_aktiv %}
+  <a class="kachel" href="/einstellungen/posteingang">
+    <strong>{{ t("modul.mail_posteingang.name") }}</strong>
+    <span>{{ t("einstellungen.postfaecher_nach_bestellmails_durc") }}</span>
+  </a>
+  {% endif %}
+  <a class="kachel" href="/einstellungen/api-zugang">
+    <strong>{{ t("api.titel") }}</strong>
+    <span>{{ t("api.kachel") }}</span>
+  </a>
+  <a class="kachel" href="/einstellungen/datensicherung">
+    <strong>{{ t("datensicherung.datensicherung") }}</strong>
+    <span>{{ t("einstellungen.alle_daten_exportieren_oder") }}</span>
+  </a>
+</div>
+
+{# Which version runs here - asked for first when something goes wrong (E-269). #}
+<p class="hint" id="app-version">{{ t("einstellungen.version", version=app_version) }}</p>
+
+<script>
+  // Shows right on the overview whether a default location is set on
+  // THIS device - exactly that was not recognisable when switching to
+  // the smartphone.
+  (function () {
+    var standorte = {{ standort_namen | tojson }};
+    var stand = document.getElementById("geraet-stand");
+    var id = StandardStandort.lesen();
+    stand.textContent = id && standorte[id]
+      ? Texte.fuellen({{ t("einstellungen.standard_standort_hier") | tojson }}, { name: standorte[id] })
+      : {{ t("einstellungen.standard_standort_fehlt") | tojson }};
+  })();
+</script>
+{% if nfc_aktiv %}
+<script>
+  // The same status request as badge/roll page (O-38/E-174-E-177).
+  (function () {
+    var anzeige = document.getElementById("nfc-pc-stand");
+    if (!anzeige) return;
+    var TEXTE = {{ {
+      "bereit": t("einstellungen.usb_bereit"),
+      "kein_leser": t("einstellungen.usb_kein_leser"),
+      "nicht_eingerichtet": t("einstellungen.usb_nicht_eingerichtet"),
+      "nicht_freigegeben": t("einstellungen.usb_nicht_freigegeben")
+    } | tojson }};
+    NfcHelfer.status()
+      .then(function (daten) {
+        anzeige.textContent = daten.bereit ? TEXTE.bereit : TEXTE.kein_leser;
+      })
+      .catch(function (fehler) {
+        anzeige.textContent = NfcHelfer.nichtFreigegeben(fehler) ? TEXTE.nicht_freigegeben : TEXTE.nicht_eingerichtet;
+      });
+  })();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,47 @@
+{# Shared NFC reading/writing (E-278): the help elements under a page's
+   own button and the script app/static/nfc_leser.js with its texts.
+   Used by rolle.html (write a tag) and inventur.html (read tags). The IDs
+   are fixed - nfc_leser.js finds them by name, one reader per page. #}
+
+{% macro nfc_leser_hilfen() %}
+{# A real button, 44 px (E-256): it starts a program on this PC. Until
+   E-278 it looked like a link and was 24 px high. #}
+<button type="button" id="usb-helfer-neustart-knopf" hidden>
+  {{ t("rolle.usb_nfc_helfer_erneut") }}
+</button>
+<a href="/einstellungen/nfc-pc-helfer" id="usb-helfer-einrichten-link" hidden>
+  {{ t("rolle.usb_nfc_leser_am") }}
+</a>
+<a href="/hilfe/module" id="nfc-https-hilfe-link" hidden>
+  {{ t("rolle.nfc_https_hilfe") }}
+</a>
+{% endmacro %}
+
+{# Sets window.NFC_TEXTE (the texts nfc_leser.js needs, in the language of
+   the page) and loads the script. Call before the page's own script. #}
+{% macro nfc_leser_skript() %}
+<script>
+  window.NFC_TEXTE = {{ {
+    "web_halten": t("rolle.web_halten"),
+    "web_schreiben": t("rolle.web_schreiben"),
+    "tag_nicht_lesbar": t("rolle.tag_nicht_lesbar"),
+    "usb_halten": t("rolle.usb_halten"),
+    "usb_schreiben": t("rolle.usb_schreiben"),
+    "usb_lesen_fehler": t("rolle.usb_lesen_fehler"),
+    "usb_schreiben_fehler": t("rolle.usb_schreiben_fehler"),
+    "usb_leeren_fehler": t("rolle.usb_leeren_fehler"),
+    "usb_gefunden": t("rolle.usb_gefunden"),
+    "usb_version": t("rolle.usb_version"),
+    "usb_kein_leser": t("rolle.usb_kein_leser"),
+    "usb_nicht_freigegeben": t("rolle.usb_nicht_freigegeben"),
+    "nfc_nicht_unterstuetzt": t("rolle.nfc_nicht_unterstuetzt"),
+    "nfc_braucht_https": t("rolle.nfc_braucht_https"),
+    "wird_gestartet": t("rolle.wird_gestartet"),
+    "warte_auf_helfer": t("rolle.warte_auf_helfer"),
+    "helfer_antwortet_nicht": t("rolle.helfer_antwortet_nicht"),
+    "pruefe_leser": t("rolle.pruefe_leser"),
+    "helfer_erneut_starten": t("rolle.usb_nfc_helfer_erneut")
+  } | tojson }};
+</script>
+<script src="/static/nfc_leser.js?v={{ js_version }}"></script>
+{% endmacro %}

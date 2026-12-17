@@ -1,0 +1,407 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, status_text, lieferform_text, etikett_status_text, farbfeld with context %}
+{% from "_nfc_leser.html" import nfc_leser_hilfen, nfc_leser_skript with context %}
+{% block title %}{{ t("rolle.titel", nummer=item.id) }} – {{ t("allgemein.app_name") }}{% endblock %}
+{% block content %}
+
+{# Back to where one came from (E-262); opened directly, to the sort of the roll. #}
+{{ zurueck(zurueck_ziel or "/sorten/" ~ item.product.id, t("allgemein.zurueck") if zurueck_ziel else t("begriffe.sorte")) }}
+{% if fehler %}<p class="error-hint">{{ fehler }}</p>{% endif %}
+
+{# A consumed roll is history: its actions stay visible and are locked,
+   the reason stands at the top of the card (E-259, O-69). The server
+   refuses them the same way (verbraucht_abgelehnt). #}
+{% set verbraucht = item.status.value == "consumed" %}
+{% set aus = ' disabled aria-describedby="sperr-grund-rolle"' | safe if verbraucht else "" %}
+
+{% if inventur %}
+{# Inventory check running (E-275): this roll is counted as found - by a
+   separate call of the script below, not by loading the page. #}
+<div class="inventur-hinweis" id="inventur-hinweis" role="status">
+  <span id="inventur-text">{{ t("modul.inventur.rolle.wird_gezaehlt", standort=inventur.ort) }}</span>
+  <button type="button" id="inventur-zuruecknehmen" data-aendern hidden>{{ t("modul.inventur.doch_nicht") }}</button>
+  <a class="ziel-24" href="/inventur">{{ t("modul.inventur.rolle.zur_inventur") }}</a>
+</div>
+<script>
+  (function () {
+    var text = document.getElementById("inventur-text");
+    var zurueck = document.getElementById("inventur-zuruecknehmen");
+    var TEXTE = {{ {
+      "gefunden": t("modul.inventur.rolle.gefunden"),
+      "fremd": t("modul.inventur.rolle.fremd"),
+      "verbraucht": t("modul.inventur.rolle.verbraucht"),
+      "keine": t("modul.inventur.rolle.keine"),
+      "entfernt": t("modul.inventur.rolle.entfernt"),
+      "fehler": t("modul.inventur.rolle.fehler"),
+      "nur_lesen": t("modul.anmeldung.fehler.nur_lesen"),
+    } | tojson }};
+    function fuellen(vorlage, werte) {
+      return vorlage.replace(/\{([a-z_]+)\}/g, function (ganz, name) { return name in werte ? werte[name] : ganz; });
+    }
+    var daten = new FormData();
+    daten.append("item_id", "{{ item.id }}");
+    fetch("/inventur/fund", { method: "POST", body: daten, headers: { "Accept": "application/json" } })
+      .then(function (antwort) {
+        if (antwort.status === 403) throw new Error("nur_lesen");
+        if (!antwort.ok) throw new Error("fehler");
+        return antwort.json();
+      })
+      .then(function (stand) {
+        stand.nummer = "{{ item.id }}";
+        text.textContent = fuellen(TEXTE[stand.status] || TEXTE.fehler, stand);
+        zurueck.hidden = !(stand.status === "gefunden" || stand.status === "fremd");
+      })
+      .catch(function (fehler) { text.textContent = TEXTE[fehler.message] || TEXTE.fehler; });
+    zurueck.addEventListener("click", function () {
+      fetch("/inventur/fund/{{ item.id }}/entfernen", { method: "POST", headers: { "Accept": "application/json" } })
+        .then(function (antwort) {
+          if (!antwort.ok) throw new Error();
+          text.textContent = TEXTE.entfernt;
+          zurueck.hidden = true;
+        })
+        .catch(function () { text.textContent = TEXTE.fehler; });
+    });
+  })();
+</script>
+{% endif %}
+
+<div class="roll-card">
+  {% if verbraucht %}
+  <p class="sperr-grund" id="sperr-grund-rolle">{{ t("rolle.verbraucht_gesperrt") }}</p>
+  {% endif %}
+  <div class="roll-head">
+    {{ farbfeld(item.product.color_hex) }}
+    {# The sort is what one wants to know first, so it is the heading
+       (Peter, 2026-12-12: the small link was hard to read on the phone);
+       the roll number follows in normal text size. Same order as on the
+       sort page: name as heading, details below. #}
+    <div>
+      <h1 class="inline-title roll-titel"><a href="/sorten/{{ item.product.id }}">{{ item.product.anzeigename }}</a></h1>
+      <div class="roll-nummer">{{ t("rolle.titel", nummer=item.id) }}</div>
+    </div>
+  </div>
+
+  <div class="roll-row roll-status-row">
+    <div>
+      <div class="roll-label">{{ t("begriffe.status") }}</div>
+      <div>{{ status_text(item.status) }}</div>
+    </div>
+    {% if item.status.value == "packed" %}
+    <form method="post" action="/rollen/{{ item.id }}/auspacken">
+      <button type="submit">{{ t("rolle.auspacken") }}</button>
+    </form>
+    {% elif item.status.value == "in_use" %}
+    {# Cannot be undone, so it asks first (E-248). #}
+    <form method="post" action="/rollen/{{ item.id }}/verbraucht"
+          data-rueckfrage="{{ t("rolle.verbraucht_frage", nummer=item.id) }}">
+      <button type="submit">{{ t("rolle.verbraucht_melden") }}</button>
+    </form>
+    {# The way back after unpacking by mistake (E-249) - that is why
+       "Auspacken" needs no question. #}
+    <form method="post" action="/rollen/{{ item.id }}/verpacken">
+      <button type="submit">{{ t("rolle.wieder_verpacken") }}</button>
+    </form>
+    {% endif %}
+    {# The bin stands in this row in every status (E-264). Only a packed
+       roll can be deleted (afterwards it is history), and deleting always
+       needs a login when the login is switched on, even if this page was
+       opened without one via QR code/tag (E-211). Where it is not
+       possible the button is locked and the reason stands below the row;
+       for a consumed roll that is the sentence at the top of the card. #}
+    {% set ohne_anmeldung = anmeldung_aktiv and not angemeldeter_benutzer %}
+    {% set loesch_grund = "sperr-grund-rolle" if verbraucht else ("sperr-grund-loeschen" if item.status.value != "packed" or ohne_anmeldung else "") %}
+    <form method="post" action="/rollen/{{ item.id }}/loeschen"
+          data-rueckfrage="{{ t("rolle.loeschen_frage", nummer=item.id) }}">
+      <button type="submit" class="icon-button" title="{{ t("allgemein.loeschen") }}" aria-label="{{ t("rolle.loeschen_label", nummer=item.id) }}"
+              {% if loesch_grund %}disabled aria-describedby="{{ loesch_grund }}"{% endif %}>{{ symbol("loeschen") }}</button>
+    </form>
+  </div>
+  {% if item.status.value == "in_use" %}
+  <p class="sperr-grund" id="sperr-grund-loeschen">{{ t("rolle.loeschen_nur_verpackt") }}</p>
+  {% elif item.status.value == "packed" and ohne_anmeldung %}
+  <p class="sperr-grund" id="sperr-grund-loeschen">{{ t("rolle.loeschen_braucht_anmeldung") }}
+    <a class="ziel-24" href="/anmelden">{{ t("modul.anmeldung.login.anmelden") }}</a></p>
+  {% endif %}
+
+  <div class="roll-row">
+    <div class="roll-label">{{ t("begriffe.restmenge") }}</div>
+    <form method="post" action="/rollen/{{ item.id }}/restmenge" class="inline-form roll-inline-form">
+      <input type="number" name="remaining_amount" step="0.1" min="0" aria-label="{{ t("begriffe.restmenge") }}"
+             value="{{ item.remaining_amount if item.remaining_amount is not none else '' }}"{{ aus }}>
+      <select name="remaining_unit" aria-label="{{ t("rolle.restmenge_einheit") }}"{{ aus }}>
+        <option value="g" {{ "selected" if item.remaining_unit == "g" }}>g</option>
+        <option value="%" {{ "selected" if item.remaining_unit == "%" }}>%</option>
+      </select>
+      <button type="submit" aria-label="{{ t("rolle.restmenge_speichern") }}"{{ aus }}>{{ t("allgemein.speichern") }}</button>
+    </form>
+  </div>
+
+  {# Order of the page (E-266): status and remaining amount first, then
+     where the roll is and what it is, the tag and - last, because it is
+     of no use on the device one is holding - the QR code. The same on
+     every device, so the keyboard follows what the eye sees. #}
+  <div class="roll-actions-row">
+    <div class="roll-action-block">
+      <div class="roll-label">{{ t("begriffe.standort") }}</div>
+      <div>{{ item.location.name }}</div>
+      {# Moving to another location needs a second one (O-93: with a
+         single location the form offered nothing to choose). Changing
+         the storage below stays. #}
+      {% if locations | length > 1 %}
+      <form method="post" action="/rollen/{{ item.id }}/umlagern" class="inline-form roll-inline-form">
+        <select name="location_id" aria-label="{{ t("begriffe.standort") }}"{{ aus }}>
+          {% for location in locations %}
+          <option value="{{ location.id }}" {{ "selected" if location.id == item.location_id }}>{{ location.name }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit"{{ aus }}>{{ t("rolle.umlagern") }}</button>
+      </form>
+      {% endif %}
+    </div>
+
+    {% if item.location.storage_enabled and storages %}
+    <div class="roll-action-block">
+      <div class="roll-label">{{ t("begriffe.lager") }}</div>
+      <div>{{ item.storage.name if item.storage else t("rolle.nicht_zugeordnet") }}</div>
+      <form method="post" action="/rollen/{{ item.id }}/lager" class="inline-form roll-inline-form">
+        {# A roll without storage: the default storage is preselected, as
+           when a roll is created (Peter, 2026-12-01) - the one of its
+           material first (E-291, app/core/lager.py). #}
+        {% set lager_vorschlag = item.storage_id or (standard_lager.id if standard_lager else none) %}
+        <select name="storage_id" aria-label="{{ t("begriffe.lager") }}"{{ aus }}>
+          {% if not lager_vorschlag %}<option value="" disabled selected>{{ t("allgemein.bitte_waehlen") }}</option>{% endif %}
+          {% for storage in storages %}
+          <option value="{{ storage.id }}" {{ "selected" if storage.id == lager_vorschlag }}>{{ storage.name }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit"{{ aus }}>{{ t("rolle.umlagern") }}</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="roll-action-block">
+      <div class="roll-label">{{ t("begriffe.lieferform") }}</div>
+      <div>{{ lieferform_text(item.supply_type) }}</div>
+      <form method="post" action="/rollen/{{ item.id }}/lieferform" class="inline-form roll-inline-form">
+        <select name="supply_type" aria-label="{{ t("begriffe.lieferform") }}"{{ aus }}>
+          <option value="spool" {{ "selected" if item.supply_type.value == "spool" }}>{{ t("begriffe.spule") }}</option>
+          <option value="refill" {{ "selected" if item.supply_type.value == "refill" }}>{{ t("begriffe.nachfuellung") }}</option>
+        </select>
+        <button type="submit"{{ aus }}>{{ t("allgemein.speichern") }}</button>
+      </form>
+    </div>
+
+    {% if etikettendruck_aktiv %}
+    <div class="roll-action-block">
+      <div class="roll-label">{{ t("begriffe.etikett") }}</div>
+      <div>{{ etikett_status_text(item.label_status) }}</div>
+      <form method="post" action="/rollen/{{ item.id }}/etikett-offen">
+        <button type="submit"{{ aus }}>{{ t("rolle.etikett_drucken") }}</button>
+      </form>
+      <a class="hint" href="/etiketten">{{ t("rolle.zur_etiketten_warteschlange") }}</a>
+    </div>
+    {% endif %}
+
+    {% if nfc_aktiv %}
+    <div class="roll-action-block">
+      <div class="roll-label">{{ t("rolle.nfc_tag") }}</div>
+      <div id="tag-status">
+        {% if tag_zuweisung %}{{ t("rolle.tag_zugewiesen_seit", tag=tag_zuweisung.tag_id, datum=tag_zuweisung.assigned_at | datum_zeit) }}
+        {% else %}{{ t("rolle.noch_kein_tag_zugewiesen") }}{% endif %}
+      </div>
+      {# data-aendern: changes something by script - locked for an account
+         that may only read (base.html). #}
+      <button type="button" id="tag-schreiben-knopf" data-aendern{{ aus }}>
+        {{ t("rolle.tag_erneut_schreiben") if tag_zuweisung else t("rolle.tag_schreiben") }}
+      </button>
+      <p id="tag-hinweis" class="hint"></p>
+      {{ nfc_leser_hilfen() }}
+      {% if tag_zuweisung %}
+      {# Remove the tag from this roll (E-293): wrong roll, or lost. Folded
+         away - it is the rare case, writing stays the main button. #}
+      <details class="technische-details" id="tag-loesen">
+        <summary>{{ t("rolle.tag_loesen_titel", tag=tag_zuweisung.tag_id) }}</summary>
+        <p>{{ t("rolle.tag_loesen_erklaerung") }}</p>
+        <div class="tag-loesen-aktionen">
+          {# Switched on by the script once a reader is ready. #}
+          <button type="button" id="tag-leeren-knopf" data-aendern disabled{{ ' aria-describedby="sperr-grund-rolle"' | safe if verbraucht }}>{{ t("rolle.tag_leeren_und_loesen") }}</button>
+          {# No question (E-248): writing the tag again is the way back. #}
+          <form method="post" action="/rollen/{{ item.id }}/tag-loesen">
+            <input type="hidden" name="tag_id" value="{{ tag_zuweisung.tag_id }}">
+            <button type="submit"{{ aus }}>{{ t("rolle.nur_zuordnung_loesen") }}</button>
+          </form>
+        </div>
+        <p id="tag-leeren-hinweis" class="hint"></p>
+      </details>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="roll-action-block">
+      <div class="roll-label">{{ t("rolle.qr_code") }}</div>
+      <div class="qr-box">{{ qr_svg | safe }}</div>
+      <p class="hint">{{ t("rolle.mit_einem_anderen_geraet") }}</p>
+    </div>
+  </div>
+
+  <div class="roll-row roll-meta">
+    <div class="roll-label">{{ t("rolle.zeitpunkte") }}</div>
+    <div>
+      {{ t("rolle.aufnahme", datum=item.received_at | datum_zeit) }}<br>
+      {% if item.in_use_since %}{{ t("rolle.in_nutzung_seit", datum=item.in_use_since | datum_zeit) }}<br>{% endif %}
+      {% if item.consumed_at %}{{ t("rolle.verbraucht_seit", datum=item.consumed_at | datum_zeit) }}{% endif %}
+    </div>
+  </div>
+</div>
+
+{# History of the roll (E-285), newest first - reading only. Built in
+   app/core/verlauf.py, which also leaves out entries of a module that is
+   switched off. #}
+<section class="card" aria-labelledby="verlauf-titel">
+  <h2 class="karten-titel" id="verlauf-titel">{{ t("verlauf.titel") }}</h2>
+  <p class="hint">{{ t("verlauf.hinweis") }}</p>
+  {% if verlauf %}
+  <ol class="verlauf-liste">
+    {% for eintrag in verlauf %}
+    <li><time datetime="{{ eintrag.zeitpunkt.isoformat() }}Z">{{ eintrag.zeitpunkt | datum_zeit }}</time> <span>{{ eintrag.text }}</span></li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p>{{ t("verlauf.leer") }}</p>
+  {% endif %}
+</section>
+
+{% if nfc_aktiv %}
+{{ nfc_leser_skript() }}
+<script>
+  (function () {
+    var knopf = document.getElementById("tag-schreiben-knopf");
+    if (!knopf) return;
+    // Consumed roll: the button is locked by the page (E-259) - nothing
+    // to check and nothing to switch on again.
+    if ({{ "true" if verbraucht else "false" }}) return;
+    var hinweis = document.getElementById("tag-hinweis");
+    var status = document.getElementById("tag-status");
+
+    // The texts of writing; the shared ones come from _nfc_leser.html.
+    var TEXTE = Object.assign({}, window.NFC_TEXTE, {{ {
+      "tag_anlegen_fehler": t("rolle.tag_anlegen_fehler"),
+      "tag_gehoert_schon": t("rolle.tag_gehoert_schon"),
+      "abgebrochen": t("rolle.abgebrochen"),
+      "tag_beschrieben": t("rolle.tag_beschrieben"),
+      "tag_zugewiesen": t("rolle.tag_zugewiesen"),
+      "fehler_meldung": t("rolle.fehler_meldung"),
+      "tag_erneut_schreiben": t("rolle.tag_erneut_schreiben"),
+      "tag_leeren_halten": t("rolle.tag_leeren_halten"),
+      "tag_falscher": t("rolle.tag_falscher"),
+      "tag_falscher_leer": t("rolle.tag_falscher_leer"),
+      "tag_geloest_geleert": t("rolle.tag_geloest_geleert"),
+      "noch_kein_tag_zugewiesen": t("rolle.noch_kein_tag_zugewiesen"),
+      "tag_schreiben": t("rolle.tag_schreiben")
+    } | tojson }});
+    var TAG_ID = {{ (tag_zuweisung.tag_id if tag_zuweisung else none) | tojson }};
+    var leerenKnopf = document.getElementById("tag-leeren-knopf");
+    var leerenHinweis = document.getElementById("tag-leeren-hinweis");
+    function text(name, werte) { return NfcLeser.text(TEXTE, name, werte); }
+
+    function serverAnfrage(vorhandeneId, bestaetigt) {
+      var formular = new URLSearchParams();
+      if (vorhandeneId) formular.set("vorhandene_id", vorhandeneId);
+      if (bestaetigt) formular.set("bestaetigt", "true");
+      return fetch("/rollen/{{ item.id }}/tag-schreiben", { method: "POST", body: formular })
+        .then(function (response) {
+          if (!response.ok) throw new Error(TEXTE.tag_anlegen_fehler);
+          return response.json();
+        });
+    }
+
+    // Read the tag first (its ID shows whether it belongs to another
+    // roll), then write address and ID - the same for both ways
+    // (static/nfc_leser.js).
+    function ablaufStarten(weg) {
+      knopf.addEventListener("click", function () {
+        // From now on what the hint says is the answer to this button -
+        // a screen reader announces it (O-71). Not before: the note on
+        // what this device can do would be read out on every roll page.
+        hinweis.setAttribute("role", "status");
+        hinweis.textContent = weg.haltenHinweis;
+        knopf.disabled = true;
+        weg.lesen()
+          .then(function (vorhandeneId) {
+            return serverAnfrage(vorhandeneId, false).then(function (daten) {
+              if (!daten.konflikt) return daten;
+              var weiter = confirm(
+                text("tag_gehoert_schon", { nummer: daten.rolle_id, sorte: daten.sortenname })
+              );
+              if (!weiter) throw new Error(TEXTE.abgebrochen);
+              hinweis.textContent = weg.haltenHinweis;
+              return serverAnfrage(vorhandeneId, true);
+            });
+          })
+          .then(function (daten) {
+            hinweis.textContent = weg.schreibenHinweis;
+            return weg.schreiben(location.origin + daten.pfad, daten.tag_id).then(function () {
+              hinweis.textContent = TEXTE.tag_beschrieben;
+              status.textContent = text("tag_zugewiesen", { tag: daten.tag_id });
+              knopf.textContent = TEXTE.tag_erneut_schreiben;
+            });
+          })
+          .catch(function (fehler) {
+            hinweis.textContent = text("fehler_meldung", { meldung: fehler.message });
+          })
+          .finally(function () {
+            knopf.disabled = false;
+          });
+      });
+
+      // Erase and remove (E-293): read first - only the tag of THIS roll
+      // is erased, never another one that happens to lie on the reader.
+      // Erase first, then end the assignment: if erasing fails, nothing
+      // has changed.
+      if (!leerenKnopf) return;
+      leerenKnopf.disabled = false;
+      leerenKnopf.addEventListener("click", function () {
+        leerenHinweis.setAttribute("role", "status");
+        leerenHinweis.textContent = weg.art === "web" ? TEXTE.tag_leeren_halten : weg.haltenHinweis;
+        leerenKnopf.disabled = true;
+        weg.lesen()
+          .then(function (gelesen) {
+            if (gelesen !== TAG_ID) {
+              throw new Error(gelesen
+                ? text("tag_falscher", { gelesen: gelesen, tag: TAG_ID })
+                : text("tag_falscher_leer", { tag: TAG_ID }));
+            }
+            return weg.leeren();
+          })
+          .then(function () {
+            var formular = new URLSearchParams();
+            formular.set("tag_id", TAG_ID);
+            return fetch("/rollen/{{ item.id }}/tag-loesen", {
+              method: "POST", body: formular, headers: { Accept: "application/json" },
+            }).then(function (response) {
+              return response.json().then(function (daten) {
+                if (!response.ok) throw new Error(daten.fehler || TEXTE.tag_anlegen_fehler);
+              });
+            });
+          })
+          .then(function () {
+            leerenHinweis.textContent = text("tag_geloest_geleert", { tag: TAG_ID });
+            status.textContent = TEXTE.noch_kein_tag_zugewiesen;
+            knopf.textContent = TEXTE.tag_schreiben;
+            // Nothing left to remove; the hint stays readable.
+            leerenKnopf.hidden = true;
+            var nurZuordnung = document.querySelector("#tag-loesen form");
+            if (nurZuordnung) nurZuordnung.hidden = true;
+          })
+          .catch(function (fehler) {
+            leerenHinweis.textContent = text("fehler_meldung", { meldung: fehler.message });
+            leerenKnopf.disabled = false;
+          });
+      });
+    }
+
+    NfcLeser.einrichten({ knopf: knopf, hinweis: hinweis, texte: TEXTE, bereit: ablaufStarten });
+  })();
+</script>
+{% endif %}
+{% endblock %}

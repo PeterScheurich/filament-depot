@@ -1,0 +1,50 @@
+{# Test of the connection before a mailbox is created or saved - the same
+   button when a mailbox is created and when it is edited. A request of
+   its own instead of sending the form, so a wrong password shows before
+   saving and nothing has to be typed again. Expects the fields imap_host,
+   imap_port, ordner, benutzername and kennwort on the page, postfach_id
+   on the edit page. #}
+<button type="button" id="verbindungstest-button">{{ t("modul.mail_posteingang.postfach.testen") }}</button>
+<span class="hint" id="verbindungstest-ergebnis" aria-live="polite"></span>
+<script>
+  (function () {
+    var TEXTE = {{ {
+      "laeuft": t("modul.mail_posteingang.postfach.test_laeuft"),
+      "ok": t("modul.mail_posteingang.postfach.test_ok"),
+      "fehler": t("modul.mail_posteingang.postfach.test_fehler"),
+    } | tojson }};
+    var knopf = document.getElementById("verbindungstest-button");
+    var ergebnis = document.getElementById("verbindungstest-ergebnis");
+    if (!knopf) return;
+    knopf.addEventListener("click", function () {
+      knopf.disabled = true;
+      ergebnis.className = "hint";
+      ergebnis.textContent = TEXTE.laeuft;
+      var daten = new URLSearchParams();
+      ["imap_host", "imap_port", "ordner", "benutzername", "kennwort", "postfach_id"].forEach(function (feld) {
+        // postfach_id only on the edit page: an empty password field
+        // then tests with the stored password
+        var element = document.getElementById(feld);
+        if (element) daten.set(feld, element.value);
+      });
+      fetch("/einstellungen/posteingang/verbindungstest", { method: "POST", body: daten })
+        .then(function (response) { return response.json(); })
+        .then(function (antwort) {
+          if (antwort.ok) {
+            ergebnis.textContent = TEXTE.ok;
+          } else {
+            // the server says in the language of the page what went wrong
+            ergebnis.className = "error-hint";
+            ergebnis.textContent = antwort.fehler;
+          }
+        })
+        .catch(function () {
+          ergebnis.className = "error-hint";
+          ergebnis.textContent = TEXTE.fehler;
+        })
+        .finally(function () {
+          knopf.disabled = false;
+        });
+    });
+  })();
+</script>

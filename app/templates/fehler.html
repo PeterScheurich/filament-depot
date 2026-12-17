@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck with context %}
+{% block title %}{{ titel }} – {{ t("allgemein.app_name") }}{% endblock %}
+{% block content %}
+{# Error page in the normal layout of the app (E-209). Before, a missing
+   roll or an unknown address showed raw JSON without any navigation -
+   e.g. on the phone after scanning the tag of a deleted roll. #}
+{# The way back at the top like on every page (E-262, E-277); it leads to
+   where one came from, otherwise to the stock overview. #}
+{{ zurueck("/", t("menue.bestand")) }}
+<h1>{{ titel }}</h1>
+<p class="error-hint" role="alert">{{ meldung }}</p>
+{% if erklaerung %}<p>{{ erklaerung }}</p>{% endif %}
+<p>
+  {% if link %}<a class="button" href="{{ link[1] }}">{{ link[0] }}</a>{% endif %}
+  <a class="button" href="/">{{ t("fehlerseite.zur_bestandsuebersicht") }}</a>
+</p>
+{% endblock %}

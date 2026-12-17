@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck with context %}
+{% block title %}{{ t("rolle_ergebnis.seitentitel") }}{% endblock %}
+{% block content %}
+{# Way back (E-262): to the open positions when the rolls came from there,
+   otherwise to the goods receipt this page belongs to (E-277). #}
+{% if zurueck_ziel %}{{ zurueck(zurueck_ziel, t("rolle_ergebnis.zurueck_positionen")) }}{% else %}{{ zurueck("/wareneingang", t("menue.wareneingang")) }}{% endif %}
+<h1>{{ tn("rolle_ergebnis.angelegt", items|length) }}</h1>
+<p>{{ t("rolle_ergebnis.jede_zeile_einzeln_abarbeiten") }}</p>
+
+<ul class="checklist">
+  {% for item in items %}
+  <li>
+    <label class="ziel-44"><input type="checkbox" onchange="this.closest('li').classList.toggle('done', this.checked)"
+           aria-label="{{ t("rolle_ergebnis.erledigt_markieren", nummer=item.id) }}"></label>
+    <a href="/rollen/{{ item.id }}{% if zurueck_ziel %}?zurueck={{ zurueck_ziel | urlencode }}{% endif %}">
+      {{ t("begriffe.rolle") }} <strong>#{{ item.id }}</strong>
+      – {{ item.product.anzeigename }}
+      ({{ item.location.name }})
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+
+<p><a href="/">{{ t("rolle_ergebnis.fertig_zur_bestandsuebersicht") }}</a></p>
+{% endblock %}

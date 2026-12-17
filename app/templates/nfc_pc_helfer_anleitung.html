@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck with context %}
+{% block title %}{{ t("modul.nfc.anleitung.seitentitel") }}{% endblock %}
+{% block content %}
+{{ zurueck("/einstellungen/nfc-pc-helfer", t("modul.nfc.helfer.usb_nfc_leser_am")) }}
+{# The content comes from nfc-pc-helfer/README.md, which is delivered
+   with the installation (not from user input) - so it is inserted
+   without escaping, as with the help chapters (hilfe_kapitel.html). #}
+<div class="hilfe-text">
+  {{ inhalt | safe }}
+</div>
+{% endblock %}

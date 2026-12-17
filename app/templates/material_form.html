@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% from "_macros.html" import speichern_leiste, zurueck with context %}
+{% block title %}{{ t("material_form.seitentitel") }}{% endblock %}
+{% block content %}
+{{ zurueck("/materialien", t("materialien.materialien")) }}
+<h1>{{ t("material_form.material_bearbeiten") }}</h1>
+{% if fehler %}<p class="error-hint" role="alert">{{ fehler }}</p>{% endif %}
+
+<form method="post" action="/materialien/{{ material.id }}/bearbeiten" class="form" id="material-form">
+  <label for="name">{{ t("begriffe.name") }}</label>
+  <input type="text" id="name" name="name" required value="{{ material.name }}">
+
+  <label for="base_material_id">{{ t("material_form.basiert_auf") }}</label>
+  <select id="base_material_id" name="base_material_id">
+    <option value="">{{ t("material_form.kein_ist_selbst_ein") }}</option>
+    {% for base in possible_bases %}
+    <option value="{{ base.id }}" {{ "selected" if material.base_material_id == base.id }}>{{ base.name }}</option>
+    {% endfor %}
+  </select>
+
+  <div id="kennfarbe-bereich" {{ "hidden" if material.base_material_id }}>
+    <label for="color_hex">{{ t("material_form.kennfarbe_fuer_clip_e") }}</label>
+    <div class="farbfeld-mit-code">
+      <input type="color" id="color_hex" name="color_hex" value="{{ material.color_hex or '#808080' }}">
+      <input type="text" id="color_hex_text" aria-label="{{ t("material_form.farbcode_als_text") }}" placeholder="{{ t("material_form.rrggbb") }}" pattern="^#[0-9A-Fa-f]{6}$"
+             value="{{ material.color_hex or '#808080' }}">
+    </div>
+    <input type="hidden" id="color_hex_bestaetigt" name="color_hex_bestaetigt" value="{{ '1' if material.color_hex else '' }}">
+    <span class="hint">{{ t("material_form.nur_eine_orientierung_am") }}</span>
+    {% if bestandsfarben %}
+    <div class="farben-liste">
+      {% for farbe in bestandsfarben %}
+      <button type="button" class="farbe-knopf" data-hex="{{ farbe.hex }}" title="{{ t("material_form.kennfarbe_uebernehmen", name=farbe.name) }}">
+        <span class="swatch" style="background:{{ farbe.hex }}"></span>{{ farbe.name }}
+      </button>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <label for="description">{{ t("begriffe.beschreibung") }}</label>
+  <textarea id="description" name="description" rows="4"
+    placeholder="{{ t("material_form.wofuer_ist_dieses_material") }}">{{ material.description or "" }}</textarea>
+  {# The suggestion is fetched from the internet; it belongs to the
+     catalogue module and is only offered while that module is on (E-220). #}
+  {% if katalog_aktiv %}
+  <button type="button" id="wiki-suggest-button">{{ t("material_form.vorschlag_von_wikipedia_holen") }}</button>
+  <span class="hint" id="wiki-suggest-hint">{{ t("material_form.nur_fuer_basismaterialien_verlaess") }}</span>
+  {% endif %}
+
+  <label for="source_url">{{ t("material_form.quelle_link") }}</label>
+  <input type="url" id="source_url" name="source_url" placeholder="{{ t("material_form.https") }}" value="{{ material.source_url or '' }}">
+
+  {{ speichern_leiste(t("allgemein.speichern")) }}
+</form>
+
+<script>
+  (function () {
+    // Texts this script puts into the page, in the language of the page.
+    var TEXTE = {{ {
+      "hole_vorschlag": t("material_form.hole_vorschlag"),
+      "kein_vorschlag": t("material_form.kein_vorschlag"),
+      "vorschlag_fehler": t("material_form.vorschlag_fehler"),
+      "vorschlag_holen": t("material_form.vorschlag_von_wikipedia_holen")
+    } | tojson }};
+    var baseField = document.getElementById("base_material_id");
+    var nameField = document.getElementById("name");
+    var descriptionField = document.getElementById("description");
+    var sourceField = document.getElementById("source_url");
+    var suggestButton = document.getElementById("wiki-suggest-button");
+    var kennfarbeBereich = document.getElementById("kennfarbe-bereich");
+
+    function updateButtonState() {
+      // No button while the catalogue module is off (E-220).
+      if (suggestButton) suggestButton.disabled = baseField.value !== "";
+      // The identifying color (E-187) is meant for base materials only -
+      // if a "Basiert auf" is chosen here, it disappears again (see
+      // material_bearbeiten(), which then also deletes it on the server).
+      if (kennfarbeBereich) kennfarbeBereich.hidden = baseField.value !== "";
+    }
+    baseField.addEventListener("change", updateButtonState);
+    updateButtonState();
+
+    if (suggestButton) suggestButton.addEventListener("click", function () {
+      suggestButton.disabled = true;
+      suggestButton.textContent = TEXTE.hole_vorschlag;
+      fetch("/api/material-beschreibung?name=" + encodeURIComponent(nameField.value.trim()))
+        .then(function (response) { return response.json(); })
+        .then(function (data) {
+          if (data.description) {
+            descriptionField.value = data.description;
+          }
+          if (data.source_url) {
+            sourceField.value = data.source_url;
+          }
+          if (!data.description) {
+            alert(TEXTE.kein_vorschlag);
+          }
+        })
+        .catch(function () {
+          alert(TEXTE.vorschlag_fehler);
+        })
+        .finally(function () {
+          suggestButton.textContent = TEXTE.vorschlag_holen;
+          updateButtonState();
+        });
+    });
+  })();
+
+  (function () {
+    // Identifying color (E-187): the color field and the hex text keep
+    // each other up to date, same pattern as for the color of a sort
+    // (sorte_form.html).
+    var hexField = document.getElementById("color_hex");
+    var hexTextField = document.getElementById("color_hex_text");
+    var bestaetigtField = document.getElementById("color_hex_bestaetigt");
+    if (!hexField || !hexTextField || !bestaetigtField) return;
+
+    hexField.addEventListener("input", function () {
+      bestaetigtField.value = "1";
+      hexTextField.value = hexField.value;
+    });
+    hexTextField.addEventListener("input", function () {
+      bestaetigtField.value = "1";
+      var wert = hexTextField.value.trim();
+      if (/^#[0-9A-Fa-f]{6}$/.test(wert)) {
+        hexField.value = wert;
+      }
+    });
+    document.querySelectorAll(".farbe-knopf").forEach(function (knopf) {
+      knopf.addEventListener("click", function () {
+        var hex = knopf.dataset.hex;
+        hexField.value = hex;
+        hexTextField.value = hex;
+        bestaetigtField.value = "1";
+      });
+    });
+  })();
+</script>
+{% endblock %}

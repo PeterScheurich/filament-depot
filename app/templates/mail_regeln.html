@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, verweis, knopf_bearbeiten, knopf_loeschen with context %}
+{% block title %}{{ t("modul.mail_posteingang.regel.seitentitel_liste") }}{% endblock %}
+{% block content %}
+{{ zurueck("/einstellungen/posteingang", t("modul.mail_posteingang.name")) }}
+<h1>{{ t("modul.mail_posteingang.regel.titel_liste") }}</h1>
+<p class="hint">{{ t("modul.mail_posteingang.regel.einleitung") }}</p>
+<p><a href="/wareneingang/postfach">{{ t("modul.mail_posteingang.abrufen.titel") }}</a></p>
+
+{% if fehler %}<p class="error-hint">{{ fehler }}</p>{% endif %}
+{% if erfolg %}<p class="hint" role="status">{{ erfolg }}</p>{% endif %}
+
+{% if not postfaecher %}
+<p class="empty-hint">{{ th("modul.mail_posteingang.regel.kein_postfach", link=verweis("/einstellungen/posteingang", t("modul.mail_posteingang.regel.kein_postfach_link"))) }}</p>
+{% else %}
+
+{% if not regeln %}
+<p class="empty-hint">{{ t("modul.mail_posteingang.regel.keine") }}</p>
+{% else %}
+<ul class="material-tree">
+  {% for regel in regeln %}
+  <li>
+    <div class="material-row zeile-mittig zeile-umbruch">
+      <span class="material-name">
+        {{ regel.bezeichnung }}
+        <span class="product-sub">
+          <a href="/einstellungen/posteingang/postfaecher/{{ regel.mailbox_id }}" data-aendern>{{ regel.mailbox.bezeichnung }}</a>
+          {# every part brings its own separator, so none is doubled
+             when a criterion is empty #}
+          {% if regel.absender_enthaelt %}· {{ t("modul.mail_posteingang.regel.absender_zeigt", wert=regel.absender_enthaelt) }}{% endif %}
+          {% if regel.betreff_enthaelt %}· {{ t("modul.mail_posteingang.regel.betreff_zeigt", wert=regel.betreff_enthaelt) }}{% endif %}
+          {% if regel.text_enthaelt %}· {{ t("modul.mail_posteingang.regel.text_zeigt", wert=regel.text_enthaelt) }}{% endif %}
+          · {{ tn("modul.mail_posteingang.regel.tage", regel.zeitraum_tage) }}
+          · {% if regel.connectors %}{{ t("modul.mail_posteingang.regel.ziel_kurz") }} {% for c in regel.connectors %}{{ konnektor_labels.get(c, c) }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ t("modul.mail_posteingang.regel.kein_ziel") }}{% endif %}
+          · {{ t("modul.mail_posteingang.zustand.aktiv") if regel.aktiv else t("modul.mail_posteingang.zustand.aus") }}
+        </span>
+      </span>
+      <span class="row-actions">
+        {# Fetch for this rule only, to try it out while setting it up
+           (E-244). The daily fetch of all rules is under "Wareneingang". #}
+        <form method="post" action="/einstellungen/posteingang/regeln/{{ regel.id }}/abrufen" class="abruf-form abruf-zeile">
+          <span class="abruf-lade-status" role="status" aria-live="polite" hidden>
+            <span class="lade-kreisel" aria-hidden="true"></span>
+            <span class="hint">{{ t("modul.mail_posteingang.regel.laeuft") }}</span>
+          </span>
+          <button type="submit" aria-label="{{ t("modul.mail_posteingang.regel.regel_abrufen", regel=regel.bezeichnung) }}">{{ t("modul.mail_posteingang.regel.abrufen") }}</button>
+        </form>
+        {{ knopf_bearbeiten("/einstellungen/posteingang/regeln/" ~ regel.id ~ "/bearbeiten", t("modul.mail_posteingang.regel.bearbeiten_label", name=regel.bezeichnung)) }}
+        {{ knopf_loeschen("/einstellungen/posteingang/regeln/" ~ regel.id ~ "/loeschen", t("modul.mail_posteingang.regel.loeschen_label", name=regel.bezeichnung), t("allgemein.loeschen_frage", name=regel.bezeichnung)) }}
+      </span>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+<h2>{{ t("modul.mail_posteingang.regel.neu") }}</h2>
+<p class="hint">{{ t("modul.mail_posteingang.regel.kriterien_hinweis") }}</p>
+<form method="post" action="/einstellungen/posteingang/regeln" class="card card-narrow form">
+  <label for="mailbox_id">{{ t("modul.mail_posteingang.regel.postfach") }}</label>
+  <select id="mailbox_id" name="mailbox_id" required>
+    {% for postfach in postfaecher %}
+    <option value="{{ postfach.id }}">{{ postfach.bezeichnung }}</option>
+    {% endfor %}
+  </select>
+
+  <label for="regel-bezeichnung">{{ t("modul.mail_posteingang.regel.bezeichnung") }}</label>
+  <input type="text" id="regel-bezeichnung" name="bezeichnung" required placeholder="{{ t("modul.mail_posteingang.regel.bezeichnung_beispiel") }}">
+
+  <label for="absender_enthaelt">{{ t("modul.mail_posteingang.regel.absender_enthaelt") }}</label>
+  <input type="text" id="absender_enthaelt" name="absender_enthaelt" placeholder="{{ t("modul.mail_posteingang.regel.absender_beispiel") }}">
+
+  <label for="betreff_enthaelt">{{ t("modul.mail_posteingang.regel.betreff_enthaelt") }}</label>
+  <input type="text" id="betreff_enthaelt" name="betreff_enthaelt" placeholder="{{ t("modul.mail_posteingang.regel.betreff_beispiel") }}">
+
+  <label for="text_enthaelt">{{ t("modul.mail_posteingang.regel.text_enthaelt") }}</label>
+  <input type="text" id="text_enthaelt" name="text_enthaelt">
+
+  {% with zeitraum=7, gewaehlt=ziele_neu %}{% include "_mail_regel_ziel.html" %}{% endwith %}
+
+  <button type="submit">{{ t("modul.mail_posteingang.regel.anlegen") }}</button>
+</form>
+{% endif %}
+
+<script>
+  // Fetching can take a while: show that something is happening and keep
+  // a second click from starting a second search.
+  document.querySelectorAll(".abruf-form").forEach(function (formular) {
+    formular.addEventListener("submit", function () {
+      var knopf = formular.querySelector("button[type=submit]");
+      if (knopf) knopf.disabled = true;
+      var status = formular.querySelector(".abruf-lade-status");
+      if (status) status.hidden = false;
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, speichern_leiste with context %}
+{% block title %}{{ t("modul.mail_posteingang.postfach.seitentitel", name=postfach.bezeichnung) }}{% endblock %}
+{% block content %}
+{{ zurueck("/einstellungen/posteingang", t("modul.mail_posteingang.name")) }}
+<h1>{{ postfach.bezeichnung }}</h1>
+
+{% if fehler %}<p class="error-hint">{{ fehler }}</p>{% endif %}
+{% if erfolg %}<p class="hint" role="status">{{ erfolg }}</p>{% endif %}
+
+<h2>{{ t("modul.mail_posteingang.postfach.zugangsdaten") }}</h2>
+<p class="error-hint">{{ t("modul.mail_posteingang.postfach.klartext") }}</p>
+<form method="post" action="/einstellungen/posteingang/postfaecher/{{ postfach.id }}" class="form">
+  <label for="bezeichnung">{{ t("modul.mail_posteingang.postfach.bezeichnung") }}</label>
+  <input type="text" id="bezeichnung" name="bezeichnung" required value="{{ postfach.bezeichnung }}">
+
+  <label for="imap_host">{{ t("modul.mail_posteingang.postfach.server") }}</label>
+  <input type="text" id="imap_host" name="imap_host" required value="{{ postfach.imap_host }}">
+
+  <label for="imap_port">{{ t("modul.mail_posteingang.postfach.port") }}</label>
+  <input type="number" id="imap_port" name="imap_port" value="{{ postfach.imap_port }}" min="1" max="65535">
+
+  <label for="ordner">{{ t("modul.mail_posteingang.postfach.ordner") }}</label>
+  <input type="text" id="ordner" name="ordner" value="{{ postfach.ordner }}">
+
+  <label for="benutzername">{{ t("modul.mail_posteingang.postfach.benutzername") }}</label>
+  <input type="text" id="benutzername" name="benutzername" required value="{{ postfach.benutzername }}">
+
+  <label for="kennwort">{{ t("modul.mail_posteingang.postfach.kennwort") }}</label>
+  {# The stored password never goes to the browser (O-74): an empty field
+     keeps it. A mailbox without one (after importing a backup) needs it. #}
+  {% if postfach.kennwort %}
+  <input type="password" id="kennwort" name="kennwort" autocomplete="new-password" aria-describedby="kennwort-hinweis">
+  <span class="hint" id="kennwort-hinweis">{{ t("modul.mail_posteingang.postfach.kennwort_behalten") }}</span>
+  {% else %}
+  <input type="password" id="kennwort" name="kennwort" required autocomplete="new-password" aria-describedby="kennwort-hinweis">
+  <span class="error-hint" id="kennwort-hinweis">{{ t("modul.mail_posteingang.postfach.kennwort_fehlt") }}</span>
+  {% endif %}
+  <input type="hidden" id="postfach_id" name="postfach_id" value="{{ postfach.id }}">
+
+  <label><input type="checkbox" name="aktiv" {{ "checked" if postfach.aktiv }} aria-describedby="aktiv-hinweis"> {{ t("modul.mail_posteingang.postfach.aktiv") }}</label>
+  <span class="hint" id="aktiv-hinweis">{{ t("modul.mail_posteingang.postfach.aktiv_hinweis") }}</span>
+
+  {% include "_postfach_verbindungstest.html" %}
+  {{ speichern_leiste(t("allgemein.speichern")) }}
+</form>
+
+<h2>{{ t("modul.mail_posteingang.postfach.regeln") }}</h2>
+{% if not postfach.regeln %}
+<p class="empty-hint">{{ t("modul.mail_posteingang.postfach.keine_regel") }}</p>
+{% else %}
+<p class="hint">
+  {% for regel in postfach.regeln %}<a href="/einstellungen/posteingang/regeln/{{ regel.id }}/bearbeiten?zurueck=/einstellungen/posteingang/postfaecher/{{ postfach.id }}">{{ regel.bezeichnung }}</a> ({{ t("modul.mail_posteingang.zustand.aktiv") if regel.aktiv else t("modul.mail_posteingang.zustand.aus") }}){% if not loop.last %}, {% endif %}{% endfor %}
+</p>
+{% endif %}
+<p><a href="/einstellungen/posteingang/regeln">{{ t("modul.mail_posteingang.postfach.regeln_verwalten") }}</a> ·
+  <a href="/wareneingang/postfach">{{ t("modul.mail_posteingang.abrufen.titel") }}</a></p>
+{% endblock %}

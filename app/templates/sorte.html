@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% from "_macros.html" import schnell_rolle_knopf, status_text, lieferform_text, etikett_zustand, zurueck, knopf_bearbeiten, knopf_loeschen, farbfeld, status_badge, zelle_restmenge with context %}
+{% block title %}{{ product.name }} – {{ t("allgemein.app_name") }}{% endblock %}
+{% block content %}
+{{ zurueck("/sorten", t("begriffe.sorten")) }}
+<div class="page-actions">
+  <div>
+    {{ farbfeld(product.color_hex) }}
+    <h1 class="inline-title">{{ product.manufacturer.name }} {{ product.name }}</h1>
+    <div class="product-sub">{{ product.color_name }}{% if detail %} · {{ t("sorte.kurzangaben", material=detail.material.name, durchmesser=detail.diameter_mm, gewicht=detail.net_weight_g) }}{% endif %}{% if product.catalog_ref %} · {{ t("begriffe.aus_katalog") }}{% endif %}</div>
+    {% if product.description %}
+    <p class="hint" style="white-space: pre-line;">{{ product.description }}</p>
+    {% endif %}
+  </div>
+  <div>
+    {{ knopf_bearbeiten("/sorten/" ~ product.id ~ "/bearbeiten", t("sorte.sorte_bearbeiten")) }}
+    <a class="button" href="/rollen/neu?product_id={{ product.id }}">{{ t("aktion.rolle_erfassen") }}</a>
+    {{ schnell_rolle_knopf(product.id) }}
+  </div>
+</div>
+
+{% if detail and (detail.spool_type or detail.extruder_temp_min_c or detail.bed_temp_min_c or detail.print_speed_min_mms) %}
+<details class="technische-details">
+  <summary>{{ t("sorte.technische_details") }}</summary>
+  {% if detail.spool_type %}
+  <p>{{ t("sorte.spulentyp", name=detail.spool_type.label, gewicht=detail.spool_type.empty_weight_g) }}
+    {% if detail.spool_type.empty_weight_source == "catalog" %}<span class="hint">({{ t("begriffe.aus_katalog") }})</span>{% endif %}</p>
+  {% endif %}
+  {% if detail.extruder_temp_min_c or detail.extruder_temp_max_c %}
+  <p>{{ t("sorte.duesentemperatur", von=detail.extruder_temp_min_c | default("?", true), bis=detail.extruder_temp_max_c | default("?", true)) }}
+    {% if detail.druckparameter_quelle and (detail.druckparameter_quelle.extruder_temp_min_c or detail.druckparameter_quelle.extruder_temp_max_c) %}<span class="hint">({{ t("begriffe.aus_katalog") }})</span>{% endif %}</p>
+  {% endif %}
+  {% if detail.bed_temp_min_c or detail.bed_temp_max_c %}
+  <p>{{ t("sorte.betttemperatur", von=detail.bed_temp_min_c | default("?", true), bis=detail.bed_temp_max_c | default("?", true)) }}
+    {% if detail.druckparameter_quelle and (detail.druckparameter_quelle.bed_temp_min_c or detail.druckparameter_quelle.bed_temp_max_c) %}<span class="hint">({{ t("begriffe.aus_katalog") }})</span>{% endif %}</p>
+  {% endif %}
+  {% if detail.print_speed_min_mms or detail.print_speed_max_mms %}
+  <p>{{ t("sorte.druckgeschwindigkeit", von=detail.print_speed_min_mms | default("?", true), bis=detail.print_speed_max_mms | default("?", true)) }}</p>
+  {% endif %}
+</details>
+{% endif %}
+
+<details class="technische-details"{% if links_offen %} open{% endif %}>
+  <summary>{{ t("sorte.links") }}{% if links %} ({{ links | length }}){% endif %}</summary>
+  {% if not links %}
+  <p class="empty-hint">{{ t("sorte.noch_kein_link_hinterlegt") }}</p>
+  {% else %}
+  <ul class="material-tree">
+    {% for link in links %}
+    <li class="material-row zeile-mittig">
+      {% if link.id == link_bearbeiten %}
+      <form method="post" action="/sorten/{{ product.id }}/links/{{ link.id }}/bearbeiten" class="inline-form">
+        <label for="link-label-{{ link.id }}">{{ t("begriffe.bezeichnung") }}</label>
+        <input type="text" id="link-label-{{ link.id }}" name="label" value="{{ link.label }}" placeholder="{{ t("sorte.z_b_lieferant_xy") }}">
+        <label for="link-url-{{ link.id }}">{{ t("sorte.link") }}</label>
+        <input type="url" id="link-url-{{ link.id }}" name="url" value="{{ link.url }}" required>
+        <button type="submit" class="icon-button" title="{{ t("allgemein.speichern") }}" aria-label="{{ t("sorte.link_speichern") }}">{{ symbol("speichern") }}</button>
+      </form>
+      <a href="/sorten/{{ product.id }}?links_offen=1" class="button icon-button" title="{{ t("allgemein.abbrechen") }}" aria-label="{{ t("sorte.bearbeiten_abbrechen") }}">{{ symbol("abbrechen") }}</a>
+      {% else %}
+      <span class="material-name"><a class="ziel-24" href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label if link.label else link.url }}</a></span>
+      <span class="row-actions">
+        {{ knopf_bearbeiten("/sorten/" ~ product.id ~ "?link_bearbeiten=" ~ link.id, t("sorte.link_bearbeiten", name=(link.label if link.label else link.url)), aendern=true) }}
+        {{ knopf_loeschen("/sorten/" ~ product.id ~ "/links/" ~ link.id ~ "/loeschen", t("sorte.link_loeschen", name=(link.label if link.label else link.url)), t("allgemein.loeschen_frage", name=(link.label if link.label else link.url))) }}
+      </span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <div class="cards-row">
+    <div class="card card-narrow">
+      <form method="post" action="/sorten/{{ product.id }}/links" class="inline-form">
+        <label for="link-label">{{ t("begriffe.bezeichnung") }}</label>
+        <input type="text" id="link-label" name="label" placeholder="{{ t("sorte.z_b_lieferant_xy") }}">
+        <label for="link-url">{{ t("sorte.link") }}</label>
+        <input type="url" id="link-url" name="url" required placeholder="{{ t("sorte.z_b_shop_oder") }}">
+        <button type="submit" aria-label="{{ t("sorte.link_anlegen") }}">{{ t("allgemein.anlegen") }}</button>
+      </form>
+    </div>
+  </div>
+</details>
+
+<h2>{{ t("begriffe.rollen") }}</h2>
+{% if locations %}
+<form method="get" action="/sorten/{{ product.id }}" class="filter-bar" data-enter-submit data-sofort>
+  <select name="location_id" aria-label="{{ t("sorte.nach_standort_filtern") }}">
+    <option value="">{{ t("sorte.standort_alle") }}</option>
+    {% for location in locations %}
+    <option value="{{ location.id }}" {{ "selected" if location.id == selected_location_id }}>{{ location.name }}</option>
+    {% endfor %}
+  </select>
+  <noscript><button type="submit">{{ t("allgemein.filtern") }}</button></noscript>
+  {% if selected_location_id %}<a href="/sorten/{{ product.id }}">{{ t("sorte.filter_zuruecksetzen") }}</a>{% endif %}
+</form>
+{% endif %}
+
+{% if not items %}
+<p class="empty-hint">
+  {% if selected_location_id %}{{ t("sorte.keine_rolle_dieser_sorte") }}
+  {% else %}{{ t("sorte.noch_keine_rollen_dieser") }}{% endif %}
+</p>
+{% else %}
+<div class="table-scroll">
+<table class="stock-table">
+  <thead>
+    <tr>
+      <th scope="col" data-sort="number" class="zahl">{{ t("begriffe.id") }}</th>
+      <th scope="col" data-sort="text">{{ t("begriffe.status") }}</th>
+      <th scope="col" data-sort="text">{{ t("begriffe.standort") }}</th>
+      {% if lager_irgendwo_aktiv %}<th scope="col" data-sort="text">{{ t("begriffe.lager") }}</th>{% endif %}
+      <th scope="col" data-sort="text">{{ t("sorte.alter") }}</th>
+      <th scope="col" data-sort="text">{{ t("sorte.ausgepackt") }}</th>
+      <th scope="col" data-sort="number" class="zahl">{{ t("begriffe.restmenge") }}</th>
+      {# Columns of a module only while the module is switched on. #}
+      {% if nfc_aktiv %}<th scope="col" data-sort="text">{{ t("begriffe.tag") }}</th>{% endif %}
+      {% if etikettendruck_aktiv %}<th scope="col" data-sort="text">{{ t("begriffe.etikett") }}</th>{% endif %}
+      <th scope="col" data-sort="text">{{ t("begriffe.lieferform") }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for item in items %}
+    <tr>
+      <td data-label="{{ t("begriffe.id") }}" data-sort-value="{{ item.id }}" class="zahl"><a href="/rollen/{{ item.id }}">#{{ item.id }}</a></td>
+      <td data-label="{{ t("begriffe.status") }}">{{ status_badge(item.status) }}</td>
+      <td data-label="{{ t("begriffe.standort") }}">{{ item.location.name }}</td>
+      {% if lager_irgendwo_aktiv %}<td data-label="{{ t("begriffe.lager") }}">{{ item.storage.name if item.storage else "–" }}</td>{% endif %}
+      <td data-label="{{ t("sorte.alter") }}" data-sort-value="{{ item.received_at.isoformat() }}" title="{{ t("sorte.aufnahme_am", datum=item.received_at | datum) }}">{{ item.received_at | alter }}</td>
+      <td data-label="{{ t("sorte.ausgepackt") }}" data-sort-value="{{ item.in_use_since.isoformat() if item.in_use_since else '' }}" {% if item.in_use_since %}title="{{ t("sorte.ausgepackt_am", datum=item.in_use_since | datum) }}"{% endif %}>{{ item.in_use_since | alter if item.in_use_since else "–" }}</td>
+      {{ zelle_restmenge(item) }}
+      {% if nfc_aktiv %}<td data-label="{{ t("begriffe.tag") }}" data-sort-value="{{ 1 if item.id in tag_je_item else 0 }}">{{ zustand("haken", t("sorte.tag_nummer", tag=tag_je_item[item.id])) if item.id in tag_je_item else zustand("offen", t("status.tag_fehlt")) }}</td>{% endif %}
+      {% if etikettendruck_aktiv %}<td data-label="{{ t("begriffe.etikett") }}" data-sort-value="{{ 1 if item.label_status.value == "printed" else 0 }}">{{ etikett_zustand(item.label_status) }}</td>{% endif %}
+      <td data-label="{{ t("begriffe.lieferform") }}">{{ lieferform_text(item.supply_type) }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
+<script>
+  // An open sort form or order tab refreshes its lists at once
+  // (E-162, stammdaten.js).
+  Stammdaten.melden();
+</script>
+{% endblock %}

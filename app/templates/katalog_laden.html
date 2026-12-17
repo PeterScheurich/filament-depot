@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck with context %}
+{% block title %}{{ t("modul.katalog.laden.seitentitel") }}{% endblock %}
+{% block content %}
+{# The catalog has no menu entry (E-243); it belongs to "Wareneingang". #}
+{{ zurueck("/wareneingang", t("menue.wareneingang")) }}
+<h1>{{ t("modul.katalog.name") }}</h1>
+
+<div class="lade-hinweis" role="status" aria-live="polite">
+  <span class="lade-kreisel" id="lade-kreisel" aria-hidden="true"></span>
+  <div>
+    <strong id="lade-text">{{ t("modul.katalog.laden.katalog_wird_geladen") }}</strong>
+    <p class="hint">{{ t("modul.katalog.laden.erklaerung", minuten=gueltig_minuten) }}</p>
+  </div>
+</div>
+
+<p id="lade-fehler" class="error-hint" hidden></p>
+<button type="button" id="erneut-laden" hidden>{{ t("modul.katalog.laden.erneut_versuchen") }}</button>
+
+<noscript>
+  <p class="error-hint">{{ t("modul.katalog.laden.zum_laden_des_katalogs") }}</p>
+</noscript>
+
+<script>
+  // Loads SpoolmanDB into the cache on the server side and then shows
+  // the same address (incl. filter) again - this time without waiting.
+  (function () {
+    var kreisel = document.getElementById("lade-kreisel");
+    var text = document.getElementById("lade-text");
+    var fehler = document.getElementById("lade-fehler");
+    var erneut = document.getElementById("erneut-laden");
+    var TEXTE = {{ {
+      "wird_geladen": t("modul.katalog.laden.katalog_wird_geladen"),
+      "nicht_geladen": t("modul.katalog.laden.nicht_geladen"),
+      "dauert_laenger": t("modul.katalog.laden.dauert_laenger"),
+      "nicht_erreichbar": t("modul.katalog.laden.nicht_erreichbar"),
+      "abgelehnt": t("modul.katalog.laden.abgelehnt"),
+      "keine_verbindung": t("modul.katalog.laden.keine_verbindung")
+    } | tojson }};
+
+    // Counts the attempts, so the answer of an older, still hanging
+    // attempt no longer overwrites a newer one.
+    var versuch = 0;
+    var langsamTimer = null;
+
+    function fehlerZeigen(meldung) {
+      clearTimeout(langsamTimer);
+      kreisel.hidden = true;
+      text.textContent = TEXTE.nicht_geladen;
+      fehler.textContent = meldung;
+      fehler.hidden = false;
+      erneut.hidden = false;
+    }
+
+    function laden() {
+      var dieserVersuch = ++versuch;
+      kreisel.hidden = false;
+      text.textContent = TEXTE.wird_geladen;
+      fehler.hidden = true;
+      erneut.hidden = true;
+      clearTimeout(langsamTimer);
+      // Never show only the spinner endlessly: after 15 seconds say that
+      // it takes unusually long, and offer a new attempt.
+      langsamTimer = setTimeout(function () {
+        if (dieserVersuch !== versuch) return;
+        text.textContent = TEXTE.dauert_laenger;
+        erneut.hidden = false;
+      }, 15000);
+      fetch("/katalog/laden", { method: "POST" })
+        .then(function (antwort) {
+          if (dieserVersuch !== versuch) return;
+          if (antwort.ok) {
+            location.reload();
+          } else if (antwort.status === 503) {
+            fehlerZeigen(TEXTE.nicht_erreichbar);
+          } else {
+            fehlerZeigen(Texte.fuellen(TEXTE.abgelehnt, { status: antwort.status }));
+          }
+        })
+        .catch(function () {
+          if (dieserVersuch !== versuch) return;
+          fehlerZeigen(TEXTE.keine_verbindung);
+        });
+    }
+
+    erneut.addEventListener("click", laden);
+    laden();
+  })();
+</script>
+{% endblock %}

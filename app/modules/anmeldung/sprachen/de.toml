@@ -1,0 +1,101 @@
+# Texte des Moduls auf Deutsch. Schlüssel: modul.anmeldung.<Eintrag>
+# name, beschreibung: Modul-Seite · internet: was es im Internet aufruft ·
+# seite: Linktext zur eigenen Seite · menue: Eintrag im Hauptmenü
+
+name = "Anmeldung"
+beschreibung = "Zugriff nur mit eigenem Benutzerkonto – wenn mehrere Personen die App nutzen oder sie von außen erreichbar ist."
+
+[login]
+seitentitel = "Anmelden – Filament Depot"
+anmelden = "Anmelden"
+benutzername = "Benutzername"
+kennwort = "Kennwort"
+
+[passwort]
+seitentitel = "Kennwort setzen – Filament Depot"
+neues_kennwort_setzen = "Neues Kennwort setzen"
+vor_der_naechsten_nutzung = "Vor der nächsten Nutzung bitte ein eigenes Kennwort vergeben."
+neues_kennwort = "Neues Kennwort"
+wiederholen = "Wiederholen"
+kennwort_setzen = "Kennwort setzen"
+
+[benutzer]
+seitentitel = "Benutzer – Filament Depot"
+benutzer = "Benutzer"
+bewusst_einfach_gehalten_e = "Bewusst einfach gehalten: Liste, Anlegen, Bearbeiten, Löschen – wie bei den übrigen Stammdaten."
+vorhandene_benutzer = "Vorhandene Benutzer"
+noch_kein_benutzer_angelegt = "Noch kein Benutzer angelegt."
+deaktiviert = "(deaktiviert)"
+muss_kennwort_setzen = "(muss Kennwort setzen)"
+neuen_benutzer_anlegen = "Neuen Benutzer anlegen"
+vorlaeufiges_kennwort = "Vorläufiges Kennwort"
+persoenlich_mitteilen_beim_ersten = "Persönlich mitteilen – beim ersten Einloggen muss ein eigenes Kennwort gesetzt werden."
+bearbeiten_label = "Benutzer „{name}“ bearbeiten"
+loeschen_frage = "Benutzer „{name}“ wirklich löschen?"
+loeschen_label = "Benutzer „{name}“ löschen"
+kontoart = "Rolle"
+
+[benutzer_form]
+seitentitel = "Benutzer bearbeiten – Filament Depot"
+benutzer_bearbeiten = "Benutzer bearbeiten"
+aktiv = "Aktiv"
+deaktiviert_kann_sich_nicht = "Deaktiviert kann sich nicht mehr anmelden, bleibt aber gespeichert."
+kennwort_zuruecksetzen = "Kennwort zurücksetzen"
+neues_vorlaeufiges_kennwort = "Neues vorläufiges Kennwort"
+zuruecksetzen = "Zurücksetzen"
+zuruecksetzen_frage = "Kennwort von „{name}“ zurücksetzen? Das bisherige Kennwort gilt danach nicht mehr."
+persoenlich_mitteilen = "Persönlich mitteilen – beim nächsten Einloggen muss {name} ein eigenes Kennwort setzen."
+
+[einrichtung]
+qr_tag_zugriff_speichern = "QR-/Tag-Zugriff speichern"
+seitentitel = "Anmeldung – Einstellungen – Filament Depot"
+gilt_fuer_alle_geraete = "Gilt für alle Geräte."
+anmeldung_ist_aktiv_ohne = "Anmeldung ist aktiv. Ohne eigenes Konto kommt niemand mehr hinein."
+benutzer_verwalten = "Benutzer verwalten"
+konten_anlegen_rollen_aendern = "Konten anlegen, Rollen ändern, Kennwort zurücksetzen"
+wer_wo_angemeldet_ist = "Wer wo angemeldet ist, mit Widerruf"
+qr_tag_zugriff_ohne = "QR-/Tag-Zugriff ohne Anmeldung"
+weder_grundsaetzlich_erlaubt_noch = "Weder grundsätzlich erlaubt noch grundsätzlich gesperrt – mit dieser Option erlaubt, kommt jede und jeder über einen gescannten QR-Code oder ein getipptes Tag auf die jeweilige Rolle, auch lesend und schreibend, ganz ohne Anmeldung. Ausgenommen ist das Löschen einer Rolle: Dafür ist immer eine Anmeldung nötig."
+die_freigabe_haengt_an = "Die Freigabe hängt an der Adresse der Rolle, nicht am Scan selbst – wer die Adresse dieser Installation kennt, erreicht damit jede Rolle. Im eigenen Netz ist das unkritisch. Ist die App von außen erreichbar, sollte diese Option ausgeschaltet bleiben."
+erlauben = "Erlauben"
+anmeldung_abschalten = "Anmeldung abschalten"
+danach_entfallen_alle_rollen = "Danach entfallen alle Rollen-Unterschiede, jede und jeder Zugreifende bekommt wieder vollen Zugriff. Bestehende Benutzerkonten bleiben gespeichert, nur ungenutzt, und stehen beim erneuten Aktivieren wieder bereit."
+dein_kennwort_zur_bestaetigung = "Dein Kennwort zur Bestätigung"
+abschalten = "Abschalten"
+anmeldung_ist_aktiv_nur = "Anmeldung ist aktiv. Nur Admin-Konten verwalten Benutzer, Sitzungen und diesen Bereich."
+grundzustand_e_111_genau = "Grundzustand: genau ein Zugriff für alle, keine Anmeldung nötig. Wer Anmeldung braucht, schaltet das hier bewusst ein."
+bestehende_benutzerkonten_stehen_w = "Bestehende Benutzerkonten stehen wieder bereit."
+anmeldung_aktivieren = "Anmeldung aktivieren"
+erstes_konto_titel = "Erstes Konto: Admin"
+dabei_wird_dieses_konto = "Das Konto, das du hier anlegst, ist das Admin-Konto. Es darf alles, auch Benutzer, Sitzungen, Module, die Datensicherung und die Anmeldung verwalten. Die Konten für andere legst du danach unter „Benutzer verwalten“ an."
+kennwort_wiederholen = "Kennwort wiederholen"
+
+[sitzungen]
+benutzer = "Benutzer"
+geraet = "Gerät"
+angemeldet_seit = "Angemeldet seit"
+zuletzt_aktiv = "Zuletzt aktiv"
+seitentitel = "Sitzungen – Filament Depot"
+sitzungen = "Sitzungen"
+alle_sitzungen_auch_schon = "Alle Sitzungen, auch schon abgemeldete – so erkennbar, ob es sich um eine alte/veraltete Sitzung handelt."
+keine_sitzung_vorhanden = "Keine Sitzung vorhanden."
+aktiv = "aktiv"
+abgemeldet_seit = "Abgemeldet seit {datum}"
+abgelaufen = "Abgelaufen – {tage} Tage nicht genutzt"
+ablauf_hinweis = "Eine Sitzung endet von selbst, wenn sie {tage} Tage nicht genutzt wurde."
+abmelden_frage = "Diese Sitzung wirklich abmelden?"
+
+[kontoart]
+admin = "Admin"
+standard = "Standard"
+nur_lesen = "Nur lesen"
+
+[fehler]
+nur_lesen = "Dieses Konto darf nur lesen – Änderungen sind damit nicht möglich."
+nur_admin = "Nur für Admin-Konten"
+benutzer_nicht_gefunden = "Benutzer nicht gefunden"
+anmeldung_falsch = "Benutzername oder Kennwort falsch."
+ungleich = "Die beiden Eingaben stimmen nicht überein."
+erstes_konto = "Benutzername und Kennwort (inkl. Bestätigung) nötig, um das erste Admin-Konto anzulegen."
+kennwort_falsch = "Kennwort falsch – Anmeldung bleibt aktiv."
+letzter_admin = "Letztes Admin-Konto kann nicht gelöscht werden."

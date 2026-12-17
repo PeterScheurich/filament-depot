@@ -1,0 +1,14 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+data/
+.git/
+.claude/
+docs/
+Druckvorlage NFC/
+machbarkeitstest/
+nfc-pc-helfer/dist/
+nfc-pc-helfer/build/
+nfc-pc-helfer/*.spec
+nfc-pc-helfer/helfer.log

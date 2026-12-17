@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, farb_badges, verweis, farbfeld, rollen_zahl with context %}
+{% block title %}{{ t("zusammenfassung.seitentitel") }}{% endblock %}
+{% block content %}
+{{ zurueck("/", t("begriffe.bestand")) }}
+<h1>{{ t("zusammenfassung.titel") }}</h1>
+{# A sentence with a link inside: the text has the placeholder {link}, the
+   link itself is put together here (th and verweis, see _macros.html). #}
+<p class="hint">{{ th("zusammenfassung.einleitung", link=verweis("/", t("zusammenfassung.einleitung_link"))) }}</p>
+
+{% if locations %}
+<form method="get" action="/bestand-zusammenfassung" id="standort-form" data-sofort>
+  <label for="standort-auswahl">{{ t("begriffe.standort") }}</label>
+  <select id="standort-auswahl" name="location_id" aria-label="{{ t("bestand.standort_waehlen") }}">
+    <option value="" {{ "selected" if not location_id }}>{{ t("allgemein.bitte_waehlen") }}</option>
+    {% for location in locations %}
+    <option value="{{ location.id }}" {{ "selected" if location.id == location_id }}>{{ location.name }}</option>
+    {% endfor %}
+  </select>
+  <input type="hidden" name="ansicht" value="{{ ansicht }}">
+  <noscript><button type="submit">{{ t("allgemein.filtern") }}</button></noscript>
+</form>
+{% else %}
+<p class="empty-hint">{{ t("zusammenfassung.kein_standort") }}</p>
+{% endif %}
+
+{% if location_id %}
+{# Two links that load the page anew - not tabs. The one shown is marked. #}
+<div class="umschalter" role="group" aria-label="{{ t("zusammenfassung.ansicht") }}">
+  <a class="umschalter-knopf {{ 'aktiv' if ansicht == 'material' }}"{% if ansicht == 'material' %} aria-current="true"{% endif %} href="?location_id={{ location_id }}&ansicht=material">{{ t("zusammenfassung.nach_material") }}</a>
+  <a class="umschalter-knopf {{ 'aktiv' if ansicht == 'farbe' }}"{% if ansicht == 'farbe' %} aria-current="true"{% endif %} href="?location_id={{ location_id }}&ansicht=farbe">{{ t("zusammenfassung.nach_farbe") }}</a>
+</div>
+
+<p class="fixed-value">{{ t("zusammenfassung.gesamt", rollen=tn("allgemein.rollen", gesamt)) }}{{ rollen_zahl(gesamt, gesamt_offen, "") }}</p>
+
+{% if ansicht == "material" %}
+  {% if not gruppen %}
+  <p class="empty-hint">{{ t("bestand.kein_bestand") }}</p>
+  {% endif %}
+  {% for gruppe in gruppen %}
+    {% if gruppe.materialien|length > 1 %}
+    <details class="technische-details">
+      <summary>{{ gruppe.basis.name }} – {{ rollen_zahl(gruppe.gesamt, gruppe.offen, tn("allgemein.rollen", gruppe.gesamt)) }}</summary>
+      {% for eintrag in gruppe.materialien %}
+      <div class="material-zeile">
+        <strong>{{ eintrag.material.name }}</strong> – {{ rollen_zahl(eintrag.anzahl, eintrag.offen, tn("allgemein.rollen", eintrag.anzahl)) }}
+        {% if eintrag.farben %}{{ farb_badges(eintrag.farben, location_id, eintrag.material.name) }}{% endif %}
+      </div>
+      {% endfor %}
+    </details>
+    {% else %}
+    {% set eintrag = gruppe.materialien[0] %}
+    <div class="material-zeile material-zeile-flach">
+      <strong>{{ eintrag.material.name }}</strong> – {{ rollen_zahl(gruppe.gesamt, gruppe.offen, tn("allgemein.rollen", gruppe.gesamt)) }}
+      {% if eintrag.material.name != gruppe.basis.name %}<span class="hint">({{ gruppe.basis.name }})</span>{% endif %}
+      {% if eintrag.farben %}{{ farb_badges(eintrag.farben, location_id, eintrag.material.name) }}{% endif %}
+    </div>
+    {% endif %}
+  {% endfor %}
+{% else %}
+  {% if not farben %}
+  <p class="empty-hint">{{ t("bestand.kein_bestand") }}</p>
+  {% endif %}
+  <div class="farb-badges farb-badges-gross">
+    {% for farbe in farben %}
+    <span class="farb-badge">{{ farbfeld(farbe.hex) }}{{ farbe.name }} · {{ rollen_zahl(farbe.anzahl, farbe.offen) }}</span>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endif %}
+
+<script>
+  // Without a chosen location: preselect the default location (per
+  // browser), otherwise the first one from the list - same pattern as
+  // the stock overview (E-43).
+  StandardStandort.inAdresseErgaenzen(document.getElementById("standort-auswahl"));
+</script>
+{% endblock %}

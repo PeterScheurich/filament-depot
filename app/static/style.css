@@ -1,0 +1,2331 @@
+:root {
+  --bg: #ffffff;
+  --text-primary: #1a1a1a;
+  --text-secondary: #595959;
+  --border-strong: rgba(0, 0, 0, 0.3);
+  --button-bg: #e1ebfb;
+  --button-bg-hover: #cfdffa;
+  --button-border: #6389cc;
+  --field-border: #8a8a8a;
+  --warning-bg: #fff3cd;
+  --text-warning: #8a6100;
+  --success-bg: #d1e7dd;
+  --text-success: #0f5132;
+  --error-bg: #f8d7da;
+  --text-error: #842029;
+  --accent: #378add;
+  /* Content width: users set how wide forms/lists are shown themselves
+     (Settings → Darstellung), saved per device. "Normal" is the former fixed
+     value. The stock page deliberately always uses the full width (many
+     columns) and does not depend on this. */
+  --content-max-width: 880px;
+  /* Smallest height (and, for a symbol button, width) of everything that
+     is pressed or filled in - on a PC as on a phone (E-256). One value
+     for all; a setting for it would only be a second value (O-86). */
+  --target-size: 44px;
+  color-scheme: light dark;
+}
+
+/* Hidden stays hidden: an own "display" of an element (a button, a table
+   row as a card, a list) would otherwise win against the hidden attribute
+   and show what a script hid. One rule for everything instead of one per
+   element (O-92 - seven such rules had grown, each found only after it
+   went wrong once). */
+[hidden] {
+  display: none !important;
+}
+
+/* Colours that are the same in every scheme, on purpose - a scheme must
+   not change them (tests/test_bausteine.py):
+   - the QR-code box is always light: a QR code needs fixed contrast to
+     its own modules, not to the page (E-85);
+   - the environment marker of a test instance must stand out the same
+     everywhere (E-135); white on this brown is 7.1:1. */
+:root {
+  --fest-qr-bg: #ffffff;
+  --fest-umgebung-bg: #92400e;
+  --fest-umgebung-text: #ffffff;
+}
+
+html[data-layout-width="schmal"] { --content-max-width: 480px; }
+html[data-layout-width="normal"] { --content-max-width: 880px; }
+html[data-layout-width="breit"] { --content-max-width: 1300px; }
+html[data-layout-width="voll"] { --content-max-width: none; }
+
+/* Font size in fixed steps (E-50): changes only the base font size,
+   everything else (rem/em) scales along automatically. Without the
+   attribute set, the browser default size applies (= "normal"). */
+/* Four steps of type (E-273), and no other size anywhere
+   (tests/test_bausteine.py): title of the page, heading of a section,
+   text - explanations, tables, fields, buttons - and side information
+   (the hint below a field, the name above a value, dates). In rem, so the
+   setting "Schriftgröße" moves all four. */
+:root {
+  --schrift-titel: 1.5rem;
+  --schrift-abschnitt: 1.2rem;
+  --schrift-text: 1rem;
+  --schrift-neben: 0.875rem;
+}
+
+/* Font and weights (layout round, part E): one place, so a scheme can
+   change them. Three weights, the values the stylesheet used before:
+   normal text, emphasis (table heads, states, names) and strong (titles,
+   the current menu entry). Headings and <strong> follow --gewicht-fett
+   instead of the browser's own "bold" (= 700, the same). */
+:root {
+  --schriftart: system-ui, sans-serif;
+  /* For codes typed in a field (colour code): not "monospace" alone,
+     browsers draw that a size smaller than the other fields (13 instead
+     of 16 px, found by the page check, E-276). */
+  --schriftart-fest: ui-monospace, Consolas, monospace;
+  --gewicht-normal: 400;
+  --gewicht-betont: 600;
+  --gewicht-fett: 700;
+}
+
+h1, h2, h3, h4, strong, b, th {
+  font-weight: var(--gewicht-fett);
+}
+
+html[data-schriftgroesse="klein"] { font-size: 87.5%; }
+html[data-schriftgroesse="normal"] { font-size: 100%; }
+html[data-schriftgroesse="gross"] { font-size: 112.5%; }
+html[data-schriftgroesse="sehr-gross"] { font-size: 125%; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121212;
+    --text-primary: #f2f2f2;
+    --text-secondary: #b8b8b8;
+    --border-strong: rgba(255, 255, 255, 0.35);
+    --button-bg: #1a2942;
+    --button-bg-hover: #243a5e;
+    --button-border: #6f93d6;
+    --field-border: #808080;
+    --warning-bg: #403200;
+    --text-warning: #ffcf66;
+    --success-bg: #0f3d22;
+    --text-success: #8fd9a8;
+    --error-bg: #4a1a1e;
+    --text-error: #f1a9ad;
+    --accent: #378add;
+  }
+}
+
+/* Light/dark as named themes instead of just one automatic (E-64):
+   "automatisch" sets no data-theme and follows the rules above
+   (prefers-color-scheme). "hell"/"dunkel" deliberately override that,
+   regardless of the operating system. Own themes that can be freely
+   defined later (wish for this and future projects) would be one more
+   set of variables following exactly this scheme - which is why every
+   colour in the CSS stays a variable, never a fixed value.
+
+   color-scheme must be switched along with the variables: link colours,
+   checkboxes, radio buttons, number-field arrows and scrollbars are drawn
+   by the browser and follow color-scheme, not our variables. Without it,
+   choosing "dunkel" on a light operating system (or the other way round)
+   left links at a contrast of about 2:1 (review 2026-11-27, E-207). */
+html[data-theme="hell"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --text-primary: #1a1a1a;
+  --text-secondary: #595959;
+  --border-strong: rgba(0, 0, 0, 0.3);
+  --button-bg: #e1ebfb;
+  --button-bg-hover: #cfdffa;
+  --button-border: #6389cc;
+  --field-border: #8a8a8a;
+  --warning-bg: #fff3cd;
+  --text-warning: #8a6100;
+  --success-bg: #d1e7dd;
+  --text-success: #0f5132;
+  --error-bg: #f8d7da;
+  --text-error: #842029;
+  --accent: #378add;
+}
+
+html[data-theme="dunkel"] {
+  color-scheme: dark;
+  --bg: #121212;
+  --text-primary: #f2f2f2;
+  --text-secondary: #b8b8b8;
+  --border-strong: rgba(255, 255, 255, 0.35);
+  --button-bg: #1a2942;
+  --button-bg-hover: #243a5e;
+  --button-border: #6f93d6;
+  --field-border: #808080;
+  --warning-bg: #403200;
+  --text-warning: #ffcf66;
+  --success-bg: #0f3d22;
+  --text-success: #8fd9a8;
+  --error-bg: #4a1a1e;
+  --text-error: #f1a9ad;
+  --accent: #378add;
+}
+
+/* High contrast (layout round, part E): the same building blocks, the
+   text black on white or white on black, every other colour stronger -
+   for poor eyes or bright sunlight. Text reaches at least 7:1 (WCAG AAA)
+   on the page and on its own background; borders of buttons and fields
+   at least 4.5:1. The values are measured in docs/entscheidungen.md. */
+html[data-theme="hell-kontrast"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --text-primary: #000000;
+  --text-secondary: #333333;
+  --border-strong: #595959;
+  --button-bg: #dce8fb;
+  --button-bg-hover: #c3d8fa;
+  --button-border: #00379e;
+  --field-border: #333333;
+  --warning-bg: #fff3cd;
+  --text-warning: #4d3600;
+  --success-bg: #d1e7dd;
+  --text-success: #0a3622;
+  --error-bg: #f8d7da;
+  --text-error: #58151c;
+  --accent: #004f99;
+}
+
+html[data-theme="dunkel-kontrast"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --text-primary: #ffffff;
+  --text-secondary: #d9d9d9;
+  --border-strong: #a6a6a6;
+  --button-bg: #0a1f40;
+  --button-bg-hover: #14305e;
+  --button-border: #9cbcff;
+  --field-border: #c0c0c0;
+  --warning-bg: #332800;
+  --text-warning: #ffe08a;
+  --success-bg: #002e14;
+  --text-success: #a8f0c0;
+  --error-bg: #3d0a10;
+  --text-error: #ffc2c7;
+  --accent: #7fb5ff;
+}
+
+body {
+  font-family: var(--schriftart);
+  margin: 0;
+  padding: 0 1rem 2rem;
+  background: var(--bg);
+  color: var(--text-primary);
+}
+
+/* Browsers draw the drop-down menu of <select> natively outside the
+   page; color-scheme alone is not reliable, the options need background
+   AND text colour explicitly (otherwise e.g. light text on a background
+   the browser draws white). Applies app-wide to every <select>, not just
+   single forms. */
+/* Example text inside an empty field. The browser's own grey reaches
+   only 4.07:1 on the dark background (measured 2026-11-28); the colour
+   of secondary text passes in both themes (E-51). */
+::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+
+/* A field - to type in or to choose from - has a border of its own
+   colour (E-255): --field-border reaches 3:1 against the page in both
+   themes, also on the coloured row "below minimum stock". Lines and
+   the borders of cards keep the lighter --border-strong. */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select:not([multiple]), textarea) {
+  min-height: var(--target-size);
+  box-sizing: border-box;
+}
+
+/* The field as a building block (E-276): border, background, text and
+   padding belong to the field itself, wherever it stands - not to the
+   form or row around it. Before, they hung on .form/.inline-form/
+   .filter-bar; a field moved into another container fell back to the
+   browser's own look (grey, wide; Peter, stock table, 2026-12-01).
+   Weak (:where), so a place that really needs more can say so - and
+   the page check (tests/seitenpruefung.js, "felder-uneinheitlich")
+   sees to it that fields of one kind on one page look alike. */
+:where(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="color"]), select, textarea) {
+  padding: 0.5rem;
+  border: 1px solid var(--field-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+}
+
+/* input type="color" draws its own preview over the background of the
+   element - a transparent background would make this preview invisible
+   (feedback from Peter, catalog adoption, 2026-11-13: colour field
+   stayed empty despite the adopted value). */
+:where(input[type="color"]) {
+  padding: 0.2rem;
+  border: 1px solid var(--field-border);
+  border-radius: 6px;
+}
+
+/* A number field is as wide as a number needs, everywhere the same
+   (E-276) - in a table, next to a unit and in a form. Right-aligned
+   like numbers in tables (E-272). */
+input[type="number"] {
+  width: 7rem;
+  max-width: 100%;
+  text-align: right;
+}
+
+/* A check box or radio button is pressed together with its text: the
+   label around both is the target, as high as a button (E-256). Weak
+   (:where), so the places that lay out such a label themselves keep
+   their own rules. */
+:where(label:has(> input:is([type="checkbox"], [type="radio"]))) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: var(--target-size);
+}
+
+/* Only for the single-line <select>: the popup menu the browser draws
+   separately needs the explicit colour (see above). For a multiple
+   selection (multi-line list directly on the page) the same rule would
+   overwrite the native highlighting of selected entries and make it
+   invisible (feedback from Peter, catalog page, 2026-11-13) - normal
+   inheritance is enough there. */
+select:not([multiple]) option,
+select:not([multiple]) optgroup {
+  background: var(--bg);
+  color: var(--text-primary);
+}
+
+.app-header {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--border-strong);
+  margin-bottom: 1.5rem;
+}
+
+.app-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+/* The sign of the app (E-261): as large as a finger needs (E-256), in
+   the colour of the text - not blue like the links of the menu and not
+   on the orange tile of the app icon. */
+.app-zeichen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target-size);
+  min-height: var(--target-size);
+  color: var(--text-primary);
+}
+
+.app-zeichen svg {
+  width: 2rem;
+  height: 2rem;
+}
+
+.app-header-titel {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+/* Environment marker (E-135) - deliberately conspicuous, so that a test/
+   development instance next to the real one is not overlooked. Fixed
+   colours instead of theme variables, independent of light/dark, similar
+   to the QR code box (E-85) - must stand out the same everywhere.
+   Deliberately not `--warning-bg` (that is tuned for dark/light text on
+   it, not for white - the text would have had hardly any contrast in the
+   light theme). */
+.umgebungs-hinweis {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--fest-umgebung-bg);
+  color: var(--fest-umgebung-text);
+  font-size: var(--schrift-neben);
+  font-weight: var(--gewicht-betont);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* NFC status badge in the header (O-38/E-174, feedback from Peter,
+   2026-11-26) - unlike .umgebungs-hinweis deliberately with the theme
+   variables instead of fixed colours, since it is a normal status that
+   depends on light/dark, not a marker that always stands out the same. */
+.nfc-status-badge {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+  font-size: var(--schrift-neben);
+  font-weight: var(--gewicht-betont);
+  white-space: nowrap;
+}
+
+.nfc-status-badge.bereit {
+  border-color: var(--text-success);
+  color: var(--text-success);
+  background: var(--success-bg);
+}
+
+.nfc-status-badge.nicht-bereit {
+  border-color: var(--text-error);
+  color: var(--text-error);
+  background: var(--error-bg);
+  cursor: pointer;
+}
+
+/* The badge can be activated (role button: start the USB helper; role
+   link: help on HTTPS, O-82) - then it is a target of at least 24 px
+   (WCAG 2.2, E-51). The same for the stand-alone links below the "write
+   tag" button on the roll page. */
+.nfc-status-badge[role] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  box-sizing: border-box;
+}
+
+.roll-action-block > a {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}
+
+.nfc-status-badge.wird-gestartet {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.app-header nav a {
+  margin-right: 1rem;
+  text-decoration: none;
+}
+
+/* The entry of the area one is in (E-267): bold and underlined - told
+   apart by its form, not by a colour. Every entry is as wide as its bold
+   form (the hidden copy of its text), so the menu does not move from
+   page to page. A symbol gets the line below it and a stronger stroke. */
+.app-header nav a[data-text] {
+  display: inline-block;
+  text-align: center;
+}
+
+.app-header nav a[data-text]::after {
+  content: attr(data-text);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: var(--gewicht-fett);
+}
+
+.app-header nav a[aria-current] {
+  font-weight: var(--gewicht-fett);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+}
+
+.app-header nav a.icon-nav-link[aria-current] {
+  box-shadow: inset 0 -2px 0 currentColor;
+}
+
+.app-header nav a.icon-nav-link[aria-current] svg {
+  stroke-width: 2.75;
+}
+
+/* Skip link: only visible while it has the focus. */
+.sprunglink {
+  position: absolute;
+  left: 0.5rem;
+  top: 0.5rem;
+  z-index: 20;
+  padding: 0.6rem 0.9rem;
+  border: 2px solid var(--text-primary);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-primary);
+}
+
+.sprunglink:not(:focus) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The content is the target of the skip link, not a stop of its own. */
+main:focus {
+  outline: none;
+}
+
+/* Symbol instead of text in the navigation (E-93) - some padding and a
+   larger font, so that the tap area stays large enough despite the short
+   symbol (about 44×44 px as a guideline, E-51). */
+.app-header nav a.icon-nav-link,
+.app-header nav button.icon-nav-link {
+  /* as large as a finger needs, like every button (E-256) */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target-size);
+  min-height: var(--target-size);
+  box-sizing: border-box;
+  padding: 0;
+  margin-right: 0;
+  font-size: var(--schrift-text);
+  vertical-align: middle;
+}
+
+/* The logout button in the navigation should look like the settings link,
+   not like a bordered button (E-111). */
+.app-header nav button.icon-nav-link {
+  border: none;
+  background: none;
+  /* the colour of the links next to it: all symbols of the menu alike.
+     Chromium draws links in -webkit-link, which is not its LinkText;
+     a browser that does not know the first keeps LinkText. */
+  color: LinkText;
+  color: -webkit-link;
+  cursor: pointer;
+  font: inherit;
+}
+
+/* Title, headings and content share the same column and the same centre
+   point - not just single elements on their own (feedback 2026-11-13: a
+   card centred itself independently of the heading above it and thus
+   looked randomly placed). The width the user chose holds on every
+   page, tables included (E-63) - the page check reports a page that
+   leaves it ("inhaltsbreite", E-277). */
+.content-narrow {
+  max-width: var(--content-max-width);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.stock-table {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: collapse;
+}
+
+.stock-table th,
+.stock-table td {
+  text-align: left;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+/* Head of a table: bold and in the colour of the text - set apart from
+   the rows by weight, not by being grey (E-273). */
+.stock-table th {
+  color: var(--text-primary);
+  font-weight: var(--gewicht-betont);
+}
+
+/* Numbers in tables (E-272): right-aligned, so units and tens stand under
+   each other, and the column only as wide as it needs (width 1% lets the
+   table give the rest to the text columns). The same in a number field. */
+.stock-table :is(th, td).zahl {
+  text-align: right;
+  white-space: nowrap;
+  width: 1%;
+}
+
+/* Buttons side by side in a cell line up on their middle: a symbol has
+   no text line, so "baseline" put it a few pixels higher than its
+   neighbours with a letter (save next to + and -, E-276). */
+.stock-table td > :is(button, .button) {
+  vertical-align: middle;
+}
+
+.stock-setting-form {
+  display: inline-flex;
+}
+
+/* Sortable columns (E-90) - the arrow shows the state, not only colour
+   (accessibility, A-67/E-51 applies by analogy everywhere). */
+.stock-table th.sortierbar {
+  cursor: pointer;
+  user-select: none;
+}
+
+.stock-table th.sortierbar:hover,
+.stock-table th.sortierbar:focus-visible {
+  color: var(--text-primary);
+}
+
+.stock-table th.sortierbar::after {
+  content: " ⇅";
+  font-size: var(--schrift-neben);
+}
+
+.stock-table th.sortierbar[aria-sort="ascending"]::after {
+  content: " ▲";
+}
+
+.stock-table th.sortierbar[aria-sort="descending"]::after {
+  content: " ▼";
+}
+
+/* Hidden visually only, still there for screen readers (E-48/E-51) -
+   e.g. for the table heads, which on narrow screens are replaced by the
+   data-label caption per cell. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Table rows become cards on narrow screens (E-48) instead of just
+   scrolling horizontally - applies to every .stock-table (stock, sort
+   list, roll list per sort, catalog, labels), without own CSS per page.
+   The caption comes from data-label per cell; cells without a caption
+   (swatch, check box, delete/accept button) stay without a caption, as
+   before in the table without its own header cell assignment. thead is
+   kept for screen readers (sr-only), row/cell/columnheader roles make up
+   for the fact that display:block would otherwise remove the built-in
+   table roles. */
+@media (max-width: 700px) {
+  .stock-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .stock-table,
+  .stock-table tbody,
+  .stock-table tr,
+  .stock-table td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .stock-table tr {
+    box-sizing: border-box;
+    margin-bottom: 1rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    padding: 0.75rem 1rem;
+  }
+
+  .stock-table tr::after {
+    content: "";
+    display: block;
+    clear: both;
+  }
+
+  .stock-table td {
+    border: none;
+    padding: 0.35rem 0;
+  }
+
+  .stock-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: var(--schrift-neben);
+    color: var(--text-secondary);
+  }
+
+  .stock-table td.cell-lead {
+    float: left;
+    width: auto;
+    padding: 0 0.6rem 0.35rem 0;
+  }
+
+  /* Trial, selective condensing of the label card as a lesson for the
+     big layout round (O-34, feedback from Peter, 2026-11-26): with 50+
+     open rolls every card cost up to 7 stacked lines before "Rolle
+     öffnen" was even visible. ID/sort on one line, spool/tag/label as one
+     compact line instead of three stacked blocks - only here, not on
+     .stock-table itself. */
+  .stock-table td.feld-id-kompakt {
+    display: inline;
+    font-weight: var(--gewicht-fett);
+  }
+
+  .stock-table td.feld-id-kompakt[data-label]::before {
+    content: none;
+  }
+
+  .stock-table td.feld-id-kompakt::after {
+    content: " – ";
+  }
+
+  .stock-table td.feld-sorte-kompakt {
+    display: inline;
+  }
+
+  .stock-table td.feld-sorte-kompakt[data-label]::before {
+    content: none;
+  }
+
+  .stock-table td.feld-standort-kompakt {
+    color: var(--text-secondary);
+    font-size: var(--schrift-neben);
+  }
+
+  .stock-table td.feld-standort-kompakt[data-label]::before {
+    content: none;
+  }
+
+  .stock-table td.feld-status-kompakt {
+    display: inline-block;
+    width: auto;
+    margin-right: 1rem;
+  }
+
+  .stock-table td.feld-status-kompakt[data-label]::before {
+    display: inline;
+    margin-right: 0.3rem;
+  }
+
+  /* Short fields that belong together stand side by side in the card
+     instead of one under the other - minimum stock and reorder quantity
+     on the stock page (Peter, 2026-12-12: more room in height). Where the
+     card is too narrow (large font), the second one moves below by
+     itself. Caption stays above its own field. */
+  .stock-table td.feld-nebeneinander {
+    display: inline-block;
+    width: auto;
+    vertical-align: top;
+    margin-right: 1rem;
+  }
+}
+
+.swatch {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2.5px solid var(--border-strong);
+}
+
+/* Summary of the chosen catalog colour when the long list is collapsed
+   (E-156, feedback from Peter, 2026-11-25: partly over 100 hits). */
+.katalog-farbe-gewaehlt {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+}
+
+.knopf-als-link {
+  /* looks like a link, so it is as small as one - not 44 px (E-256) */
+  display: inline-block;
+  min-width: 0;
+  min-height: 24px;
+  border: none;
+  background: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Text filter above the catalog colour list (E-158, feedback from Peter,
+   2026-11-25: for "PLA Basic" alone already over 130 colours) and above
+   the label list (E-170). Own background/border colour needed, otherwise
+   the browser takes its own look for type="search" - looked grey in dark
+   mode instead of matching the rest of the page (feedback from Peter,
+   2026-11-26; same pattern as with other native elements, see
+   CLAUDE.md). */
+.katalog-farben-suche,
+.tabellen-suche {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin: 0.4rem 0;
+  padding: 0.5rem;
+  border: 1px solid var(--field-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Colours from the catalog to click on when creating a sort manually
+   (E-155) - own buttons instead of a dropdown, since the shade is easier
+   to recognise at the swatch than by the name alone. */
+.katalog-farben-liste,
+.farben-liste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+}
+
+.katalog-farbe-knopf,
+.farbe-knopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.6rem;
+  /* text size of every button (E-277) - before, the colour buttons alone
+     had the small side size */
+}
+
+/* Shows which catalog colour was chosen last - immediately recognisable
+   after a mis-click (feedback from Peter, 2026-11-25). */
+.katalog-farbe-knopf.ausgewaehlt {
+  border-color: var(--text-primary);
+  border-width: 2px;
+  font-weight: var(--gewicht-betont);
+}
+
+.product-sub {
+  color: var(--text-secondary);
+  font-size: var(--schrift-neben);
+}
+
+.empty-hint {
+  color: var(--text-secondary);
+}
+
+.empty-hint a {
+  color: inherit;
+}
+
+tr.warning {
+  background: var(--warning-bg);
+}
+
+/* Below minimum stock: the row colour alone is not enough (colour must
+   never be the only carrier of information, E-51) - the same fact is
+   written out next to the stock figure (E-208). */
+.bestand-warnung {
+  display: inline-block;
+  margin-left: 0.5rem;
+  color: var(--text-warning);
+  font-size: var(--schrift-neben);
+  font-weight: var(--gewicht-betont);
+  white-space: nowrap;
+}
+
+.page-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+/* Trial, selective adjustment as a lesson for the big layout round
+   (O-34, feedback from Peter, 2026-11-26): the three buttons above the
+   stock overview looked too present compared to the actual stock on
+   narrow screens (especially with a larger system font/scaling).
+   Deliberately changed only here and only when narrow, not on
+   .button/.page-actions itself - the tap area stays above the minimum,
+   as padding still scales in rem. */
+@media (max-width: 700px) {
+  .bestand-aktionen {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  /* the same for the form button "Inventur starten" next to the links
+     (E-275) - otherwise it kept the look of a full button */
+  .bestand-aktionen :is(.button, button) {
+    font-size: var(--schrift-text);
+    font-weight: var(--gewicht-normal);
+    padding: 0.4rem 0.7rem;
+    /* smaller and with quieter text - but face and border stay those of
+       a button (E-254), not a mixture of button and field */
+    color: var(--text-secondary);
+  }
+}
+
+/* Two equal ways as buttons instead of links in running text (feedback
+   from Peter, 2026-11-15: did "not notice at all" the second link in the
+   mail import, because it was only text in a long sentence). */
+.hint-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0.5rem 0;
+}
+
+/* A button is recognizable as one (E-254): a tinted face and a border of
+   its own colour. A field keeps the plain border and no face - before,
+   the two looked the same. Blue like the links: what is blue can be
+   operated. The colours are variables, one set per theme (see the top). */
+.button,
+button {
+  /* a flex box, so the text stands in the middle of the 44 px (E-256) */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target-size);
+  min-height: var(--target-size);
+  box-sizing: border-box;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--button-border);
+  border-radius: 6px;
+  background: var(--button-bg);
+  color: var(--text-primary);
+  text-decoration: none;
+  cursor: pointer;
+  font-size: var(--schrift-text);
+  /* a <button> gets the font of the browser otherwise (Arial), a link
+     that looks like a button the font of the page - one font for both */
+  font-family: inherit;
+}
+
+/* Under the pointer the face gets a little stronger. Not for the two
+   buttons that are meant to look like a link or a symbol of the menu. */
+:where(.button, button):not(.knopf-als-link, .icon-nav-link, .gesperrt, :disabled):hover {
+  background: var(--button-bg-hover);
+}
+
+/* Symbol instead of text (E-93) - an own accessible name via aria-label
+   stays mandatory, the symbol alone does not carry the meaning reliably
+   (A-67 applies by analogy to icons too, not just colour). Square
+   instead of wide padding, slightly larger font for the symbol itself. */
+.icon-button {
+  padding: 0.35rem 0.6rem;
+  font-size: var(--schrift-text);
+  line-height: 1;
+}
+
+/* The symbol itself: a drawing in the colour of the text around it
+   (E-257, app/core/symbole.py) - the same on every device, with the
+   contrast of the text. Its size follows the font size setting (rem). */
+.symbol {
+  display: block;
+  width: 1.375rem;
+  height: 1.375rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The same drawing inside a sentence or table of the help. */
+/* A state in the row of a table (E-260): the symbol stands in the line
+   of the text, also next to the name of its column on a phone. */
+.zustand {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* Offer to switch on a module (E-270, macro modul_angebot). */
+.modul-angebot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.modul-angebot p,
+.modul-angebot form {
+  margin: 0;
+}
+
+.symbol-im-text {
+  display: inline-block;
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: -0.25em;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.inline-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-width: 420px;
+}
+
+/* A single button in its own <form> (e.g. "+1 Rolle", E-93) that is to
+   stand next to <a class="button"> elements in the same line - a <form>
+   is otherwise block-level and would wrap onto a line of its own. */
+.inline-button-form {
+  display: inline-block;
+}
+
+.card {
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+}
+
+.card .form,
+.card .inline-form {
+  max-width: none;
+}
+
+.cards-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+/* Manufacturer/material in the catalog filter side by side when there is
+   room - falls below each other by itself on narrow screens (feedback
+   from Peter, 2026-11-15: so far needlessly stacked on the desktop). */
+.katalog-filter-spalten {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.katalog-filter-spalte {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.katalog-filter-spalte select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.katalog-filter-aktionen {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.cards-row .card {
+  flex: 0 1 380px;
+}
+
+.card-narrow {
+  max-width: 420px;
+}
+
+/* Clear separation of two equal ways (E-100), e.g. "Aus Katalog
+   übernehmen" vs. "Manuell erfassen" for New sort - before, the second
+   looked like a continuation of the first instead of a real alternative
+   (feedback from Peter, 2026-11-14). */
+.oder-trenner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+  max-width: 420px;
+  color: var(--text-secondary);
+  font-size: var(--schrift-neben);
+}
+
+.oder-trenner::before,
+.oder-trenner::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--border-strong);
+}
+
+main h2 {
+  margin-top: 2rem;
+  font-size: var(--schrift-abschnitt);
+}
+
+/* A card title is a heading of the level that fits the page (h2 below
+   the h1 of the page): same look, no skipped level. A heading, so in
+   the colour of the text and bold, like the head of a table (E-273). */
+.card h3,
+.card .karten-titel {
+  margin-top: 0;
+  font-size: var(--schrift-text);
+  color: var(--text-primary);
+  font-weight: var(--gewicht-betont);
+}
+
+.form label,
+.inline-form label {
+  font-size: var(--schrift-text);
+  color: var(--text-secondary);
+  margin-top: 0.5rem;
+}
+
+.fixed-value {
+  margin: 0;
+  padding: 0.5rem 0;
+  font-weight: var(--gewicht-betont);
+}
+
+/* Colour field + hex code side by side (feedback from Peter,
+   2026-11-15: the plain colour field hardly looks like a picker, and an
+   exact code from the manufacturer/catalog cannot always be typed
+   comfortably in the operating system dialog). */
+.farbfeld-mit-code {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.farbfeld-mit-code input[type="text"] {
+  max-width: 100px;
+  font-family: var(--schriftart-fest);
+}
+
+#katalog-suche {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin: 0.4rem 0;
+}
+
+.form textarea {
+  resize: vertical;
+  font-family: inherit;
+}
+
+.form select[multiple] {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Locked (E-259): what exists but cannot be used right now, or not by
+   this account, stays visible. It is recognizable by its form and not
+   only by being pale - dashed grey border, no face - and its text stays
+   readable in the secondary colour (before: half opacity, 3.4:1 in the
+   light theme). The same for a button, a field and a link into a form;
+   a link cannot be disabled, so it loses its address and gets the class
+   (base.html). Why something is locked stands next to it as text
+   (.sperr-grund) - a locked button is no stop for the keyboard, so a
+   tooltip would not be reachable. */
+button:disabled,
+.button.gesperrt,
+:is(input:not([type="checkbox"], [type="radio"]), select, textarea):disabled {
+  border: 1px dashed var(--field-border);
+  background: transparent;
+  color: var(--text-secondary);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+/* A check box keeps the look the browser gives it; its text follows. */
+label:has(> input:disabled) {
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+/* A locked link in a text, and a button that looks like a link. */
+a.gesperrt,
+.knopf-als-link:disabled {
+  border: none;
+  color: var(--text-secondary);
+  text-decoration: underline dashed;
+  cursor: not-allowed;
+}
+
+.button.gesperrt {
+  text-decoration: none;
+}
+
+a.kachel.gesperrt,
+a.kachel.gesperrt:hover {
+  border: 1px dashed var(--field-border);
+  text-decoration: none;
+}
+
+/* The reason for what is locked on a page or in a card. */
+.sperr-grund {
+  margin: 0 0 1rem;
+  padding: 0.35rem 0.75rem;
+  border-left: 3px dashed var(--field-border);
+}
+
+.material-tree {
+  list-style: none;
+  padding-left: 0;
+}
+
+.material-tree > li {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border-strong);
+}
+
+.material-tree .material-tree {
+  padding-left: 1.25rem;
+  margin: 0.2rem 0 0.2rem 0.5rem;
+  border-left: 1px solid var(--border-strong);
+}
+
+.material-tree .material-tree li {
+  position: relative;
+  padding: 0.3rem 0 0.3rem 0.75rem;
+}
+
+.material-tree .material-tree li::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 1rem;
+  width: 0.65rem;
+  height: 1px;
+  background: var(--border-strong);
+}
+
+.material-row {
+  display: flex;
+  justify-content: space-between;
+  /* the buttons of a row are 44 px high everywhere (E-256): the name
+     stands at their middle */
+  align-items: center;
+  gap: 1rem;
+}
+
+.material-name {
+  min-width: 0;
+  /* A long name or address without a space must not push the buttons
+     of the row out of place. */
+  overflow-wrap: anywhere;
+}
+
+/* A row of one line with buttons as high as a finger (44 px): the name
+   stands at their middle, not at their top. */
+.material-row.zeile-mittig {
+  align-items: center;
+}
+
+/* A row with a long text and several buttons (rules of the mail inbox):
+   where both do not fit side by side, the buttons go below the text
+   instead of squeezing it into a narrow column. */
+.material-row.zeile-umbruch {
+  flex-wrap: wrap;
+}
+
+.material-row.zeile-umbruch .material-name {
+  flex: 1 1 16rem;
+}
+
+/* The buttons of a row keep their place and size, whatever the name does. */
+.material-row .row-actions {
+  flex-shrink: 0;
+}
+
+/* Stock summary (feedback from Peter, 2026-11-26): switch between "Nach
+   Material" and "Nach Farbe", material rows, colours as badges instead
+   of single table rows - same basic pattern as the catalog colour
+   selection (E-155), but purely informative here, no button. */
+.umschalter {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.umschalter-knopf {
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  text-decoration: none;
+  color: var(--text-secondary);
+}
+
+.umschalter-knopf.aktiv {
+  border-color: var(--text-primary);
+  color: var(--text-primary);
+  font-weight: var(--gewicht-betont);
+}
+
+.material-zeile {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.material-zeile:last-child {
+  border-bottom: none;
+}
+
+.material-zeile-flach {
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 0.75rem 1.25rem;
+  margin: 1rem 0;
+}
+
+.farb-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+}
+
+.farb-badges-gross {
+  margin: 1rem 0;
+}
+
+.farb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-size: var(--schrift-neben);
+  /* Now a link to the sort view/filtered stock overview (E-183, feedback
+     from Peter, 2026-11-26) - own colour/no underline, so that it stays
+     like a badge instead of looking like a normal text link. */
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.farb-badge:hover,
+.farb-badge:focus-visible {
+  border-color: var(--text-primary);
+}
+
+.farb-badges-gross .farb-badge {
+  font-size: var(--schrift-neben);
+  padding: 0.3rem 0.8rem;
+}
+
+.technische-details {
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 0.75rem 1.25rem;
+  margin: 1rem 0;
+}
+
+.technische-details summary {
+  cursor: pointer;
+  font-weight: var(--gewicht-betont);
+  /* The whole head of the card can be clicked or tapped: the summary
+     reaches into the padding of the card and is at least 44 px high
+     (touch target, E-51). Before, only the line of text was the target. */
+  margin: -0.75rem -1.25rem;
+  padding: 0.75rem 1.25rem;
+  min-height: var(--target-size);
+  box-sizing: border-box;
+}
+
+.technische-details[open] summary {
+  /* leaves 0.5rem between the head and the content */
+  margin-bottom: -0.25rem;
+}
+
+.technische-details p {
+  margin: 0.4rem 0;
+}
+
+/* Inside the folding card a form keeps its order: label above field,
+   one under the other, as in the rest of the form (.form is a column,
+   the content of <details> is not). Before E-276 labels and fields ran
+   on in one line here. */
+.technische-details :is(label, input:not([type="checkbox"], [type="radio"]), select) {
+  display: block;
+}
+
+.technische-details label {
+  margin-top: 0.5rem;
+}
+
+/* "Erste Schritte" uses the same collapsing card, but stays findable
+   accessibly with a real heading inside it (E-162, feedback from Peter,
+   2026-11-25: once done it should not look so dominant any more). Own
+   outer margins of the heading only disturb inside the summary. */
+.erste-schritte-ueberschrift {
+  display: inline;
+  margin: 0;
+  font-size: var(--schrift-abschnitt);
+}
+
+.info-toggle {
+  display: inline-block;
+  margin-left: 0.4rem;
+}
+
+.info-toggle summary {
+  display: inline;
+  cursor: pointer;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: var(--schrift-text);
+}
+
+.info-toggle summary::-webkit-details-marker {
+  display: none;
+}
+
+.info-toggle .product-sub {
+  margin: 0.4rem 0 0;
+  max-width: 55ch;
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.row-actions form {
+  margin: 0;
+}
+
+.error-hint {
+  color: var(--text-warning);
+  background: var(--warning-bg);
+  padding: 0.6rem 0.9rem;
+  border-radius: 6px;
+  margin-bottom: 1rem;
+}
+
+.form fieldset {
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+}
+
+.form button,
+.inline-form button {
+  margin-top: 1rem;
+  align-self: flex-start;
+}
+
+.plain-list {
+  padding-left: 1.2rem;
+}
+
+.checklist {
+  list-style: none;
+  padding: 0;
+}
+
+.checklist li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.checklist li.done a {
+  text-decoration: line-through;
+  color: var(--text-secondary);
+}
+
+.checklist input {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  margin-right: 0.5rem;
+}
+
+.inline-title {
+  display: inline-block;
+  margin: 0 0 0.2rem 0.5rem;
+  vertical-align: middle;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: var(--schrift-neben);
+  border: 1px solid var(--border-strong);
+}
+
+.badge-packed { opacity: 0.7; }
+.badge-in_use { border-color: var(--accent); }
+/* "Used up" steps back without becoming unreadable: before, half
+   opacity left only 3.3:1 in the light theme (O-71). Crossed out and a
+   dashed border carry the state, the secondary text colour keeps the
+   contrast. */
+.badge-consumed {
+  color: var(--text-secondary);
+  border-style: dashed;
+  text-decoration: line-through;
+}
+
+.roll-card {
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+}
+
+.roll-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 0.5rem;
+}
+
+/* Storage page, default storage per material (E-291): material name and
+   its choice side by side, the choice moves below the name when narrow -
+   never wider than the card. */
+.material-standards {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 1rem;
+}
+.material-standards li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--border-strong);
+}
+.material-standards label {
+  flex: 0 0 8rem;
+  font-weight: var(--gewicht-betont);
+}
+.material-standards select {
+  flex: 1 1 14rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Roll page: the sort as heading (a link to the sort), the roll number
+   below in normal text size - the number matters less than what the
+   roll is. */
+.roll-titel {
+  margin-left: 0;
+  line-height: 1.25;
+}
+/* "Tag lösen" on the roll page (E-293): the two ways side by side, one
+   below the other when narrow. */
+.tag-loesen-aktionen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.roll-nummer {
+  color: var(--text-primary);
+  font-size: var(--schrift-text);
+}
+
+.roll-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--border-strong);
+}
+
+/* Status of a roll with its actions (E-249: two buttons while in use).
+   On a narrow screen the status gets a line of its own and the buttons
+   stand below it, so neither the status nor a button is squeezed. */
+@media (max-width: 700px) {
+  .roll-status-row {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 0.5rem 1rem;
+  }
+
+  .roll-status-row > div:first-child {
+    flex: 1 0 100%;
+  }
+}
+
+.roll-label {
+  font-size: var(--schrift-neben);
+  color: var(--text-secondary);
+}
+
+.roll-meta {
+  font-size: var(--schrift-neben);
+  color: var(--text-secondary);
+}
+
+/* The three most frequent actions when opening a roll (write tag, QR
+   code, move) stand side by side instead of below each other (E-101) -
+   no need to scroll down before one can get going. Wraps below each
+   other automatically on narrow screens. */
+.roll-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  /* stands below status and remaining amount (E-266): a line above it,
+     the row of the dates below draws its own */
+  padding: 1rem 0;
+  border-top: 1px solid var(--border-strong);
+}
+
+.roll-action-block {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  align-items: flex-start;
+}
+
+.roll-action-block .roll-inline-form {
+  max-width: none;
+}
+
+.qr-box {
+  /* Always a light background, independent of the theme: a QR code needs
+     fixed contrast to its own modules, not to the page (E-85). */
+  flex-shrink: 0;
+  background: var(--fest-qr-bg);
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  line-height: 0;
+}
+
+.qr-box svg {
+  display: block;
+  width: 96px;
+  height: 96px;
+}
+
+.roll-inline-form {
+  flex-direction: row;
+  /* field, unit and the word "Speichern" (E-258) do not fit side by side
+     on a narrow screen: the button then goes to a line of its own */
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+  align-items: center;
+  max-width: none;
+  gap: 0.4rem;
+}
+
+.roll-inline-form :is(input:not([type="number"]), select) {
+  width: auto;
+  min-width: 70px;
+}
+
+.roll-inline-form :is(input, select) {
+  margin-top: 0;
+}
+
+.roll-inline-form button {
+  margin-top: 0;
+  align-self: center;
+}
+
+.field-warning {
+  color: var(--text-warning);
+  font-size: var(--schrift-text);
+  cursor: help;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1rem 0 1.5rem;
+}
+
+/* A check box with its text inside a filter bar: the two never part at
+   a line break. */
+.filter-bar .filter-haken {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: var(--target-size);
+  white-space: nowrap;
+}
+
+/* The search field shares the bar with the other filters and takes the
+   room that is left. */
+.filter-bar .tabellen-suche {
+  flex: 1 1 16rem;
+  max-width: 28rem;
+  min-height: var(--target-size);
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.etiketten-actions {
+  justify-content: flex-start;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.add-missing-link {
+  display: block;
+  font-size: var(--schrift-neben);
+  margin-top: 0.3rem;
+}
+
+/* Side information: grey and one step smaller (E-273). */
+.hint {
+  color: var(--text-secondary);
+  font-size: var(--schrift-neben);
+}
+
+/* What stands right below a heading explains the page or the section -
+   that is text, not side information, even where it carries the class
+   "hint" (Peter, 2026-12-01: explanations were too grey and too small).
+   Decided by the place, so a page added later follows by itself. */
+:is(h1, h2, h3, .page-actions) + p.hint,
+:is(h1, h2, h3, .page-actions) + p.hint + p.hint {
+  color: var(--text-primary);
+  font-size: var(--schrift-text);
+}
+
+h1 {
+  font-size: var(--schrift-titel);
+}
+
+h3 {
+  font-size: var(--schrift-text);
+}
+
+/* Loading note while the catalog is fetched from SpoolmanDB for the
+   first time (feedback from Peter, 2026-11-17: without visible feedback
+   patience runs out after 1-2 seconds). */
+.lade-hinweis {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  max-width: 560px;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+}
+
+.lade-hinweis p {
+  margin: 0.3rem 0 0;
+}
+
+.lade-kreisel {
+  flex-shrink: 0;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin-top: 0.1rem;
+  border: 3px solid var(--border-strong);
+  border-top-color: var(--text-primary);
+  border-radius: 50%;
+  animation: lade-drehen 0.9s linear infinite;
+}
+
+/* Smaller variant for page parts delivered later (E-146). */
+.nachlade-hinweis {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.nachlade-hinweis .lade-kreisel {
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0;
+  border-width: 2px;
+}
+
+/* Loading note next to a button that is shown by JS while waiting
+   (E-191/E-192, Peter: "Durchsuchen kann dauern") - own flex context, so
+   that the spinner also sits correctly outside of
+   .lade-hinweis/.nachlade-hinweis (e.g. in .inline-button-form). */
+.abruf-lade-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.abruf-lade-status .lade-kreisel {
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0;
+  border-width: 2px;
+}
+
+/* A button that fetches mails, with the sign of waiting next to it
+   (E-244): on the page of daily work and per rule in the list of rules. */
+.abruf-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* Targets of a rule (E-244): one check box per connector, each with its
+   explanation below - readable with one connector and with several. */
+.form fieldset.ziel-auswahl {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0.5rem 0 0;
+  padding: 0.4rem 0.75rem 0.6rem;
+}
+
+.form fieldset.ziel-auswahl legend {
+  font-size: var(--schrift-text);
+  color: var(--text-secondary);
+  padding: 0 0.3rem;
+}
+
+.form fieldset.ziel-auswahl label {
+  margin-top: 0;
+  gap: 0.4rem;
+  font-size: var(--schrift-text);
+  color: var(--text-primary);
+}
+
+@keyframes lade-drehen {
+  to { transform: rotate(360deg); }
+}
+
+/* Without motion (accessibility, E-51): the spinner stands still, the
+   text says what is happening anyway. */
+@media (prefers-reduced-motion: reduce) {
+  .lade-kreisel {
+    animation: none;
+  }
+}
+
+/* In-app help (E-147) */
+.erste-schritte {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 640px;
+}
+
+.erste-schritte-punkt {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.erste-schritte-marke {
+  width: 1.8rem;
+  height: 1.8rem;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: var(--schrift-neben);
+  font-weight: var(--gewicht-betont);
+}
+
+/* Done: filled circle in text colour - reads in light and dark, without
+   introducing an additional signal colour. */
+.erste-schritte-punkt.erledigt .erste-schritte-marke {
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+  color: var(--bg);
+}
+
+/* the tick is the drawing of the tables (E-260), a little smaller here */
+.erste-schritte-marke svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  stroke-width: 3;
+}
+
+.erste-schritte-punkt.erledigt strong {
+  text-decoration: line-through;
+  color: var(--text-secondary);
+}
+
+.erste-schritte-inhalt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.erste-schritte-inhalt p {
+  margin: 0;
+}
+
+.erste-schritte-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
+.erste-schritte-stand {
+  font-weight: var(--gewicht-betont);
+}
+
+.neu-hier h2 {
+  margin-top: 0;
+}
+
+.neu-hier p {
+  margin: 0.5rem 0 1rem;
+}
+
+.hilfe-text {
+  max-width: 70ch;
+}
+
+.hilfe-text h2 {
+  margin-top: 1.75rem;
+}
+
+.hilfe-text table {
+  border-collapse: collapse;
+  margin: 0.5rem 0;
+}
+
+.hilfe-text th,
+.hilfe-text td {
+  text-align: left;
+  padding: 0.35rem 0.9rem 0.35rem 0;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+/* Back bar during the first steps (E-148) */
+.erste-schritte-leiste {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0.5rem 0.4rem 0.9rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+}
+
+/* Settings as an overview with tiles (E-149). The whole tile is a link;
+   colours deliberately from the theme instead of the browser link colour,
+   so that title and description are safely readable in light and dark. */
+.kacheln {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.75rem;
+  margin: 0.5rem 0 1.25rem;
+}
+
+.kachel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.kachel strong::after {
+  content: " →";
+}
+
+.kachel span {
+  color: var(--text-secondary);
+  font-size: var(--schrift-neben);
+}
+
+.kachel .kachel-stand {
+  color: var(--text-primary);
+  font-weight: var(--gewicht-betont);
+}
+
+.kachel:hover {
+  border-color: var(--text-primary);
+}
+
+.kachel:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+/* Uniform way back one level (_macros.html, E-149). */
+.zurueck-link {
+  margin: 0 0 0.5rem;
+  font-size: var(--schrift-neben);
+}
+
+/* At least 24 px high as a target (WCAG 2.5.8, E-51). */
+.zurueck-link a {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}
+
+/* Clear note that settings only apply on this device - same colours as
+   the other warning notes (already checked in both themes). */
+.geraet-hinweis {
+  max-width: 640px;
+  padding: 0.7rem 1rem;
+  border-left: 4px solid var(--text-warning);
+  border-radius: 0 8px 8px 0;
+  background: var(--warning-bg);
+}
+
+/* A save button that stays in view (E-247): the bar stands at the end
+   of what it saves and sticks to the lower edge of the window as long as
+   that end is further down. Saving stays a matter of the button (E-150);
+   the bar only makes sure the button and its message are seen. */
+.speichern-leiste {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1.5rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--bg);
+  border-top: 1px solid var(--border-strong);
+}
+
+.speichern-leiste p {
+  margin: 0;
+}
+
+/* Something was changed and is not saved yet: said in words, and the bar
+   takes the colours of the other warnings (checked in both themes). */
+.speichern-leiste.ungespeichert {
+  background: var(--warning-bg);
+  border-top-color: var(--text-warning);
+}
+
+.speichern-leiste.ungespeichert p {
+  color: var(--text-warning);
+  font-weight: var(--gewicht-betont);
+}
+
+/* Nothing that gets the focus may end up hidden behind the bar
+   (WCAG 2.2, 2.4.11 Focus Not Obscured). */
+html:has(.speichern-leiste) {
+  scroll-padding-bottom: 5rem;
+}
+
+/* Success message after saving - same form as .error-hint, own colours. */
+.success-hint {
+  color: var(--text-success);
+  background: var(--success-bg);
+  padding: 0.6rem 0.9rem;
+  border-radius: 6px;
+  margin-bottom: 1rem;
+}
+
+/* Touch target of at least 44 x 44 px (E-51) for something that is
+   neither a button nor a field - those are 44 px by themselves (E-256):
+   a link that stands alone, a check box together with its text. */
+.ziel-44 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target-size);
+  min-height: var(--target-size);
+  box-sizing: border-box;
+}
+
+/* The same for a link that stands alone, e.g. in a table cell: at
+   least 24 px high (WCAG 2.2, target size). */
+/* A link that stands alone is at least 24 px high (WCAG 2.5.8): the
+   padding of an inline box enlarges what a pointer hits without moving
+   the lines. Without weight, so every rule with a padding of its own
+   (buttons, tiles) wins. In a table a short link ("#1") also gets the
+   width. */
+:where(main a) {
+  padding-block: 3px;
+}
+
+.stock-table td a:not(.button) {
+  display: inline-block;
+  min-width: 24px;
+}
+
+.ziel-24 {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}
+
+/* Module page (E-214): one entry per module - switch and name in the
+   first line, below it what the module does, needs and calls. */
+.modul-liste {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  max-width: 640px;
+}
+
+.modul-liste > li {
+  padding: 0.5rem 0 0.75rem;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.modul-kopf {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: var(--target-size);
+}
+
+.modul-kopf input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  margin: 0;
+}
+
+.modul-name {
+  font-weight: var(--gewicht-betont);
+}
+
+.modul-stand {
+  color: var(--text-secondary);
+  font-size: var(--schrift-neben);
+}
+
+.modul-text {
+  color: var(--text-secondary);
+  font-size: var(--schrift-text);
+}
+
+.modul-text p {
+  margin: 0.15rem 0;
+}
+
+.modul-warnung {
+  color: var(--text-warning);
+  font-weight: var(--gewicht-betont);
+}
+
+/* Open positions (E-240): one heading per order. Order numbers are long
+   and have no place to break - let them wrap anywhere on a narrow screen. */
+.bestellung-kopf {
+  margin-bottom: 0.1rem;
+  font-size: var(--schrift-text);
+  overflow-wrap: anywhere;
+}
+
+.bestellung-datum {
+  margin: 0 0 0.6rem;
+}
+
+.position-karte {
+  margin-bottom: 0.75rem;
+}
+
+/* "Select all" / "Deselect all" above a list with check boxes (labels,
+   E-241). */
+.auswahl-leiste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+/* Nothing may make a page wider than a phone (375 px): a block of code
+   scrolls inside itself, and the field for choosing a file - whose width
+   the browser sets by its own text - shrinks with the page. */
+main pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+input[type="file"] {
+  /* a width in per cent does not count when the browser works out how
+     narrow the card around it may get - max-width alone does */
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* On a phone a table row is a card with "name: value" lines - there a
+   number stands next to its name like any other value (E-272). */
+@media (max-width: 700px) {
+  .stock-table :is(th, td).zahl {
+    text-align: left;
+    width: auto;
+  }
+}
+
+/* Inventory check (E-275): the note on a roll page while one runs, and the
+   numbers on the inventory page. Blue like everything that belongs to
+   operating the app; the text keeps the colour of the text. */
+.inventur-hinweis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.9rem;
+  border-left: 4px solid var(--button-border);
+  background: var(--button-bg);
+}
+
+.inventur-stand {
+  margin: 0.5rem 0 1rem;
+}
+
+/* Reading tags on the inventory page (E-278): the button with the choice
+   "keep reading" next to it, below the hint and what was read, newest
+   first. */
+.inventur-lesen-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.tag-protokoll {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}
+
+/* A row of the inventory page has up to three actions: on a phone they
+   go below the name instead of making the page wider. */
+.inventur-zeile {
+  flex-wrap: wrap;
+}
+
+.inventur-zeile .material-name {
+  min-width: 0;
+  flex: 1 1 14rem;
+}
+
+.inventur-zeile .row-actions {
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.inventur-zeile .inline-form {
+  flex-wrap: wrap;
+}
+
+.inventur-ende {
+  justify-content: flex-start;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+/* Own colour schemes (E-282). The three colour samples of a scheme in its
+   list row - its own colours, shown as they are (the name next to it
+   carries the information). */
+.schema-muster {
+  display: inline-flex;
+  gap: 2px;
+  vertical-align: middle;
+  margin-right: 0.5rem;
+}
+
+.schema-muster span {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+}
+
+/* The preview while editing a scheme: the variables of that scheme are
+   set on the box itself (style attribute, updated by the page's script),
+   so everything inside is drawn in them. */
+.schema-vorschau {
+  background: var(--bg);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 1rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.schema-vorschau .reihe {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.schema-vorschau .vorschau-titel {
+  font-size: var(--schrift-abschnitt);
+  font-weight: var(--gewicht-fett);
+}
+
+.schema-vorschau .vorschau-meldung {
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+}
+
+.schema-vorschau .vorschau-warnung { background: var(--warning-bg); color: var(--text-warning); }
+.schema-vorschau .vorschau-erfolg { background: var(--success-bg); color: var(--text-success); }
+.schema-vorschau .vorschau-fehler { background: var(--error-bg); color: var(--text-error); }
+
+/* History of a roll (E-285): one line per entry, the time in a column of
+   its own on wide screens, above the text on narrow ones. */
+.verlauf-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.verlauf-liste li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border-strong);
+}
+
+.verlauf-liste li:first-child {
+  border-top: none;
+}
+
+.verlauf-liste time {
+  flex: 0 0 10.5em;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.verlauf-liste span {
+  flex: 1 1 16em;
+}
+
+
+/* API access (E-286): a value to copy with its button beside it, and a
+   block of configuration in a fixed-width font, kept as written. */
+.kopier-reihe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.kopier-reihe input {
+  flex: 1 1 20em;
+  font-family: var(--schriftart-fest);
+}
+
+.code-block {
+  display: block;
+  width: 100%;
+  font-family: var(--schriftart-fest);
+  font-size: var(--schrift-neben);
+  white-space: pre;
+  overflow-x: auto;
+  resize: vertical;
+  margin-bottom: 0.5rem;
+}

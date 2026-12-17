@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck with context %}
+{% block title %}{{ t("modul.mail_posteingang.abrufen.seitentitel") }}{% endblock %}
+{% block content %}
+{# The one page of daily work of the mail inbox (E-244): one button that
+   fetches, below it the mails found, to choose from. Mailboxes and rules
+   are set up under the settings - nothing of that is edited here. #}
+{{ zurueck("/wareneingang", t("menue.wareneingang")) }}
+<h1>{{ t("modul.mail_posteingang.abrufen.titel") }}</h1>
+<p class="hint">{{ t("modul.mail_posteingang.abrufen.hinweis") }}</p>
+
+{% if fehler %}<p class="error-hint">{{ fehler }}</p>{% endif %}
+{% if erfolg %}<p class="hint" role="status">{{ erfolg }}</p>{% endif %}
+
+{% if not eingerichtet %}
+<p class="empty-hint">{{ t("modul.mail_posteingang.abrufen.nichts_eingerichtet") }}</p>
+<p><a class="button" href="/einstellungen/posteingang">{{ t("modul.mail_posteingang.abrufen.jetzt_einrichten") }}</a></p>
+{% elif not aktive_regeln %}
+<p class="empty-hint">{{ t("modul.mail_posteingang.abrufen.keine_aktive_regel") }}</p>
+<p><a class="button" href="/einstellungen/posteingang/regeln">{{ t("modul.mail_posteingang.abrufen.regeln_ansehen") }}</a></p>
+{% else %}
+<form method="post" action="/wareneingang/postfach/abrufen" class="abruf-form abruf-zeile">
+  <button type="submit">{{ t("modul.mail_posteingang.abrufen.knopf") }}</button>
+  <span class="abruf-lade-status" role="status" aria-live="polite" hidden>
+    <span class="lade-kreisel" aria-hidden="true"></span>
+    <span class="hint">{{ t("modul.mail_posteingang.abrufen.laeuft") }}</span>
+  </span>
+</form>
+<p class="hint">{{ t("modul.mail_posteingang.abrufen.durchsucht",
+      postfaecher=tn("modul.mail_posteingang.abrufen.postfaecher", anzahl_postfaecher),
+      regeln=tn("modul.mail_posteingang.abrufen.regeln", aktive_regeln|length)) }}</p>
+<p><a class="ziel-24" href="/einstellungen/posteingang">{{ t("modul.mail_posteingang.abrufen.einrichten") }}</a></p>
+{% for regel in ohne_ziel %}
+<p class="error-hint">{{ t("modul.mail_posteingang.abrufen.ohne_ziel", regel=regel.bezeichnung) }}
+  <a class="ziel-24" href="/einstellungen/posteingang/regeln/{{ regel.id }}/bearbeiten?zurueck=/wareneingang/postfach">{{ t("modul.mail_posteingang.abrufen.ziel_waehlen") }}</a></p>
+{% endfor %}
+{% endif %}
+
+{% if funde %}
+<h2>{{ tn("modul.mail_posteingang.abrufen.gefunden", funde|length) }}</h2>
+<p class="hint">{{ t("modul.mail_posteingang.abrufen.gefunden_hinweis") }}</p>
+<form method="post" action="/wareneingang/postfach/uebernehmen" class="form">
+  <div class="auswahl-leiste">
+    <button type="button" id="alle-auswaehlen">{{ t("modul.mail_posteingang.abrufen.alle_auswaehlen") }}</button>
+    <button type="button" id="alle-abwaehlen">{{ t("modul.mail_posteingang.abrufen.alle_abwaehlen") }}</button>
+  </div>
+
+  <div class="table-scroll">
+  <table class="stock-table">
+    <thead>
+      <tr>
+        <th scope="col">{{ t("modul.mail_posteingang.abrufen.spalte_einlesen") }}</th>
+        <th scope="col" data-sort="text">{{ t("modul.mail_posteingang.abrufen.absender") }}</th>
+        <th scope="col" data-sort="text">{{ t("modul.mail_posteingang.abrufen.betreff") }}</th>
+        <th scope="col" data-sort="text">{{ t("modul.mail_posteingang.abrufen.datum") }}</th>
+        <th scope="col" data-sort="text">{{ t("modul.mail_posteingang.abrufen.regel") }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for fund in funde %}
+      <tr>
+        <td data-label="{{ t("modul.mail_posteingang.abrufen.spalte_einlesen") }}">
+          <label class="ziel-44"><input type="checkbox" name="ausgewaehlt" value="{{ fund.id }}" checked
+            aria-label="{{ t("modul.mail_posteingang.abrufen.mail_einlesen", betreff=fund.betreff) }}"></label>
+        </td>
+        <td data-label="{{ t("modul.mail_posteingang.abrufen.absender") }}">{{ fund.absender }}</td>
+        <td data-label="{{ t("modul.mail_posteingang.abrufen.betreff") }}">{{ fund.betreff }}</td>
+        <td data-label="{{ t("modul.mail_posteingang.abrufen.datum") }}" data-sort-value="{{ fund.datum.isoformat() if fund.datum else '' }}">{% if fund.datum %}{{ fund.datum | datum_zeit }}{% else %}{{ t("modul.mail_posteingang.abrufen.datum_unbekannt") }}{% endif %}</td>
+        <td data-label="{{ t("modul.mail_posteingang.abrufen.regel") }}">{{ fund.regel.bezeichnung }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
+  <button type="submit">{{ t("modul.mail_posteingang.abrufen.einlesen") }}</button>
+</form>
+{% endif %}
+
+<script>
+  // Fetching can take a while: show that something is happening and keep
+  // a second click from starting a second search. It stays a real form
+  // submit - the sign only bridges the time until the answer arrives.
+  document.querySelectorAll(".abruf-form").forEach(function (formular) {
+    formular.addEventListener("submit", function () {
+      var knopf = formular.querySelector("button[type=submit]");
+      if (knopf) knopf.disabled = true;
+      var status = formular.querySelector(".abruf-lade-status");
+      if (status) status.hidden = false;
+    });
+  });
+
+  // "Select all" / "deselect all" for the mails found.
+  function alleSetzen(gewaehlt) {
+    document.querySelectorAll('input[name="ausgewaehlt"]').forEach(function (feld) { feld.checked = gewaehlt; });
+  }
+  var alle = document.getElementById("alle-auswaehlen");
+  var keine = document.getElementById("alle-abwaehlen");
+  if (alle) alle.addEventListener("click", function () { alleSetzen(true); });
+  if (keine) keine.addEventListener("click", function () { alleSetzen(false); });
+</script>
+{% endblock %}

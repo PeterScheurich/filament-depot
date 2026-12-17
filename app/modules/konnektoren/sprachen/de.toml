@@ -1,0 +1,57 @@
+# Texte des Moduls auf Deutsch. Schlüssel: modul.konnektoren.<Eintrag>
+# name, beschreibung: Modul-Seite · internet: was es im Internet aufruft ·
+# seite: Linktext zur eigenen Seite · menue: Eintrag im Hauptmenü
+
+name = "Konnektoren"
+beschreibung = "Bestellungen einlesen und als Rollen erfassen, z. B. eine Bambu-Lab-Bestellmail."
+seite = "Zu den offenen Positionen"
+
+[positionen]
+seitentitel = "Offene Positionen – Wareneingang – Filament Depot"
+hinweis = "Was aus Bestellungen eingelesen wurde und noch nicht im Bestand ist. Jede Position einer Sorte zuordnen und erfassen – das legt die Rollen an (wie „Rolle erfassen“) – oder verwerfen."
+bestellung = "Bestellung {nummer}"
+ohne_bestellnummer = "Ohne Bestellnummer"
+mail_vom = "Mail vom {datum}"
+eingelesen_am = "Eingelesen am {datum}"
+verwerfen = "Verwerfen"
+offene_positionen = "Offene Positionen"
+sorten_liste_wird_aktualisiert = "Sorten-Liste wird aktualisiert …"
+keine_offenen_positionen_nichts = "Keine offenen Positionen – nichts eingelesen oder bereits erledigt."
+erfassen = "Erfassen"
+keine_passende_sorte_gefunden = "Keine passende Sorte gefunden"
+nur_diese_farbe_ist = "– nur diese Farbe ist neu"
+im_katalog_suchen_neuer = "Im Katalog suchen (neuer Tab)"
+manuell_anlegen_neuer_tab = "Manuell anlegen (neuer Tab)"
+erst_den_katalog_versuchen = "Erst den Katalog versuchen lohnt sich: die Bestellmail liefert deutsche Farbnamen, der Katalog aber englische."
+danach_diese_seite_neu = "Danach diese Seite neu laden, damit die Auswahl oben erscheint."
+nicht_erkannt = "nicht erkannt"
+position = "Menge: {menge} · Lieferform: {lieferform} · {gewicht} g"
+hersteller_fehlt = "– Hersteller „{name}“ fehlt noch"
+material_fehlt = "– Material „{name}“ fehlt noch"
+verwerfen_frage = "Diese Position verwerfen?"
+lieferform_fehlt = "Bitte eine Lieferform (Spule/Nachfüllung) auswählen."
+
+# How a connector is called and described where another module offers
+# it as a target (the form of a mail rule).
+[verzeichnis]
+bambu_label = "Bambu-Lab-Bestellmail"
+bambu_hinweis = "Erwartet eine Bambu-Lab-Versandbestätigung mit Artikeltabelle, keine reine Bestellbestätigung."
+
+[bambu]
+seitentitel = "Bambu-Lab-Bestellmail als Datei – Wareneingang – Filament Depot"
+konnektor_bambu_lab_bestellmail = "Bambu-Lab-Bestellmail als Datei"
+erster_konnektor_der_bestandsaktua = "Eine Versand-/Bestellmail von Bambu Lab (.eml) hochladen. Was darin erkannt wird, erscheint danach unter „Offene Positionen“ und wird dort einer Sorte zugeordnet."
+mail_hochladen = "Mail hochladen"
+mail_datei_eml = "Mail-Datei (.eml)"
+hochladen = "Hochladen"
+quelle = "der Bambu-Lab-Bestellmail"
+unlesbar = "Die Datei konnte nicht gelesen werden – ist es eine Bambu-Lab-Mail (.eml)?"
+nichts_erkannt = "Keine neuen Positionen erkannt (evtl. schon vorhanden oder keine Filamente in der Mail)."
+
+[bambu.erkannt]
+eins = "{anzahl} neue Position erkannt."
+viele = "{anzahl} neue Positionen erkannt."
+
+[bambu.zu_den_positionen]
+eins = "{anzahl} offene Position ansehen"
+viele = "{anzahl} offene Positionen ansehen"

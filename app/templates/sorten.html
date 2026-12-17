@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import schnell_rolle_knopf, zurueck, knopf_loeschen, sperr_grund_verwendet, farbfeld, rollen_zahl with context %}
+{% block title %}{{ t("sorten.seitentitel") }}{% endblock %}
+{% block content %}
+{{ zurueck("/", t("menue.bestand")) }}
+<div class="page-actions">
+  <h1>{{ t("begriffe.sorten") }}</h1>
+  <a class="button" href="/sorten/neu">{{ t("aktion.neue_sorte") }}</a>
+</div>
+<p class="hint">{{ t("sorten.alle_jemals_angelegten_filamentsor") }}</p>
+
+{% if fehler %}<p class="error-hint">{{ fehler }}</p>{% endif %}
+{# An entry that is still in use cannot be deleted: its bin is locked and
+   this sentence says why (E-264) - no question that is followed by a no. #}
+{% set verwendet = verwendete_ids("sorten") %}
+{{ sperr_grund_verwendet(verwendet, t("sorten.loeschen_gesperrt")) }}
+
+{% if not products %}
+<p class="empty-hint">{{ t("sorten.noch_keine_sorte_angelegt") }}</p>
+{% else %}
+{# Text search (E-294), the same as on the roll list: find the sort for
+   the roll in the hand, then "Rolle erfassen" in its row. #}
+<form class="filter-bar" id="sorten-filter-form" role="search">
+  <label for="sorten-suche" class="sr-only">{{ t("sorten.suchen") }}</label>
+  <input type="search" id="sorten-suche" class="tabellen-suche" aria-describedby="sorten-suche-hinweis"
+         placeholder="{{ t("sorten.suchen_platzhalter") }}" autocomplete="off">
+</form>
+<p id="sorten-suche-hinweis" class="hint">{{ t("sorten.eingabe_hinweis") }}</p>
+<p id="sorten-kein-treffer" class="empty-hint" hidden>{{ t("sorten.kein_treffer") }}</p>
+<div class="table-scroll">
+<table class="stock-table" id="sorten-tabelle">
+  <thead>
+    <tr>
+      <th scope="col"></th>
+      <th scope="col" data-sort="text">{{ t("begriffe.hersteller") }}</th>
+      <th scope="col" data-sort="text">{{ t("begriffe.name") }}</th>
+      <th scope="col" data-sort="text">{{ t("begriffe.farbe") }}</th>
+      <th scope="col" data-sort="text">{{ t("begriffe.material") }}</th>
+      <th scope="col" data-sort="number" class="zahl">{{ t("begriffe.bestand") }}</th>
+      <th scope="col">{{ t("begriffe.aktionen") }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for product in products %}
+    <tr>
+      <td class="cell-lead">{{ farbfeld(product.color_hex) }}</td>
+      <td data-label="{{ t("begriffe.hersteller") }}">{{ product.manufacturer.name }}</td>
+      <td data-label="{{ t("begriffe.name") }}"><a href="/sorten/{{ product.id }}">{{ product.name }}</a>{% if product.catalog_ref %} · {{ t("begriffe.aus_katalog") }}{% endif %}</td>
+      <td data-label="{{ t("begriffe.farbe") }}">{{ product.color_name }}</td>
+      <td data-label="{{ t("begriffe.material") }}">{% if product.filament_detail %}{{ product.filament_detail.material.name }}{% endif %}</td>
+      <td data-label="{{ t("begriffe.bestand") }}" class="zahl">{{ rollen_zahl(bestand_je_sorte.get(product.id, 0), offen_je_sorte.get(product.id, 0)) }}</td>
+      <td data-label="{{ t("begriffe.aktionen") }}" class="row-actions">
+        <a class="button" href="/rollen/neu?product_id={{ product.id }}">{{ t("aktion.rolle_erfassen") }}</a>
+        {{ schnell_rolle_knopf(product.id) }}
+        {% set sortenname = product.anzeigename %}
+        {{ knopf_loeschen("/sorten/" ~ product.id ~ "/loeschen", t("sorten.loeschen_label", name=sortenname), t("allgemein.loeschen_frage", name=sortenname), gesperrt=(product.id in verwendet)) }}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+<script src="/static/tabellen_suche.js?v={{ js_version }}"></script>
+<script>
+  TabellenSuche.einrichten({
+    feld: document.getElementById("sorten-suche"),
+    zeilen: document.querySelectorAll("#sorten-tabelle tbody tr"),
+    keinTreffer: document.getElementById("sorten-kein-treffer"),
+    formular: document.getElementById("sorten-filter-form"),
+  });
+</script>
+{% endif %}
+{% endblock %}

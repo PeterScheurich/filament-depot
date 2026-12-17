@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, speichern_leiste with context %}
+{% from "_anmeldung_bausteine.html" import kontoart with context %}
+{% block title %}{{ t("modul.anmeldung.benutzer_form.seitentitel") }}{% endblock %}
+{% block content %}
+{{ zurueck("/einstellungen/benutzer", t("modul.anmeldung.benutzer.benutzer")) }}
+<h1>{{ t("modul.anmeldung.benutzer_form.benutzer_bearbeiten") }}</h1>
+<p class="hint">{{ benutzer.username }}</p>
+
+<form method="post" action="/einstellungen/benutzer/{{ benutzer.id }}/bearbeiten" class="form card card-narrow">
+  <label for="rolle">{{ t("modul.anmeldung.benutzer.kontoart") }}</label>
+  <select id="rolle" name="rolle" required>
+    {% for r in rollen %}
+    <option value="{{ r.value }}" {{ "selected" if benutzer.rolle.value == r.value }}>{{ kontoart(r.value) }}</option>
+    {% endfor %}
+  </select>
+  <label><input type="checkbox" name="aktiv" {{ "checked" if benutzer.aktiv }}> {{ t("modul.anmeldung.benutzer_form.aktiv") }}</label>
+  <p class="hint">{{ t("modul.anmeldung.benutzer_form.deaktiviert_kann_sich_nicht") }}</p>
+  {{ speichern_leiste(t("allgemein.speichern")) }}
+</form>
+
+<h2>{{ t("modul.anmeldung.benutzer_form.kennwort_zuruecksetzen") }}</h2>
+<div class="card card-narrow">
+  {# The password in use is gone afterwards, so it asks first (E-248). #}
+  <form method="post" action="/einstellungen/benutzer/{{ benutzer.id }}/passwort-zuruecksetzen" class="inline-form"
+        data-rueckfrage="{{ t("modul.anmeldung.benutzer_form.zuruecksetzen_frage", name=benutzer.username) }}">
+    <label for="neues_passwort">{{ t("modul.anmeldung.benutzer_form.neues_vorlaeufiges_kennwort") }}</label>
+    <input type="password" id="neues_passwort" name="neues_passwort" required autocomplete="new-password">
+    <button type="submit">{{ t("modul.anmeldung.benutzer_form.zuruecksetzen") }}</button>
+  </form>
+  <p class="hint">{{ t("modul.anmeldung.benutzer_form.persoenlich_mitteilen", name=benutzer.username) }}</p>
+</div>
+{% endblock %}

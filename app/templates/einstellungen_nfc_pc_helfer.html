@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zurueck, verweis, betont, kennung with context %}
+{% block title %}{{ t("modul.nfc.helfer.seitentitel") }}{% endblock %}
+{% block content %}
+{{ zurueck("/einstellungen", t("menue.einstellungen")) }}
+<h1>{{ t("modul.nfc.helfer.usb_nfc_leser_am") }}</h1>
+<p class="hint">{{ t("modul.nfc.helfer.nur_auf_diesem_geraet") }}</p>
+
+<p>{{ t("modul.nfc.helfer.wer_keine_nfc_tags") }}</p>
+
+<h2>{{ t("modul.nfc.helfer.stand_auf_diesem_geraet") }}</h2>
+<p id="nfc-pc-status" class="hint" role="status">{{ t("modul.nfc.helfer.pruefe") }}</p>
+{# Shown when the helper runs but does not know this address yet (O-90). #}
+<button type="button" id="nfc-freigeben-knopf" hidden>{{ t("modul.nfc.helfer.freigeben") }}</button>
+
+{% if exe_vorhanden %}
+<div class="card card-narrow">
+  <h3>{{ t("modul.nfc.helfer.einrichten") }}</h3>
+  <ol>
+    <li><a href="/einstellungen/nfc-pc-helfer/herunterladen">{{ t("modul.nfc.helfer.programm_herunterladen") }}</a> {{ t("modul.nfc.helfer.download_groesse") }}</li>
+    <li>{{ t("modul.nfc.helfer.heruntergeladene_datei_oeffnen") }}</li>
+    <li>{{ th("modul.nfc.helfer.dialog_zustimmen", nur_dann=betont(t("modul.nfc.helfer.nur_dann"))) }}</li>
+  </ol>
+  <p class="hint">{{ t("modul.nfc.helfer.danach_laeuft_es_automatisch") }}</p>
+</div>
+{% else %}
+<p class="error-hint">{{ th("modul.nfc.helfer.kein_download", datei=kennung("nfc-pc-helfer/nfc-pc-helfer.exe")) }}</p>
+{% endif %}
+
+<h2>{{ t("modul.nfc.helfer.voraussetzungen") }}</h2>
+<ul class="plain-list">
+  <li>{{ t("modul.nfc.helfer.windows_pc_mit_einem") }}</li>
+  <li>{{ t("modul.nfc.helfer.die_eigenen_nfc_sticker") }}</li>
+</ul>
+
+<p class="empty-hint">{{ th("modul.nfc.helfer.anleitung_hinweis",
+    link=verweis("/einstellungen/nfc-pc-helfer/anleitung", t("modul.nfc.helfer.technische_einzelheiten_fehlersuch")),
+    datei=kennung("nfc-pc-helfer/README.md")) }}</p>
+
+<script>
+  // The same status request as badge/roll page (O-38/E-174-E-177) -
+  // here spelled out in full: not set up, not released (with the release
+  // button), an old version still running (with the way to replace it).
+  // The badge leads here for the last two.
+  (function () {
+    var anzeige = document.getElementById("nfc-pc-status");
+    var TEXTE = {{ {
+      "bereit": t("modul.nfc.helfer.stand_bereit"),
+      "kein_leser": t("modul.nfc.helfer.stand_kein_leser"),
+      "nicht_eingerichtet": t("modul.nfc.helfer.stand_nicht_eingerichtet"),
+      "nicht_freigegeben": t("modul.nfc.helfer.stand_nicht_freigegeben"),
+      "veraltet": t("modul.nfc.helfer.stand_veraltet"),
+      "freigabe_wartet": t("modul.nfc.helfer.freigabe_wartet"),
+      "freigabe_ausgeblieben": t("modul.nfc.helfer.freigabe_ausgeblieben")
+    } | tojson }};
+    var freigebenKnopf = document.getElementById("nfc-freigeben-knopf");
+    // After the click: ask again for a while - the dialog of the helper
+    // waits for an answer on this PC.
+    var FREIGABE_VERSUCHE = 40;
+    var FREIGABE_INTERVALL_MS = 1500;
+
+    function anzeigen(daten) {
+      freigebenKnopf.hidden = true;
+      if (NfcHelfer.veraltet(daten)) {
+        anzeige.textContent = Texte.fuellen(TEXTE.veraltet, { ist: daten.version, soll: NfcHelfer.VERSION });
+        return;
+      }
+      anzeige.textContent = daten.bereit
+        ? Texte.fuellen(TEXTE.bereit, { leser: daten.leser })
+        : TEXTE.kein_leser;
+    }
+
+    NfcHelfer.status()
+      .then(anzeigen)
+      .catch(function (fehler) {
+        if (NfcHelfer.nichtFreigegeben(fehler)) {
+          anzeige.textContent = Texte.fuellen(TEXTE.nicht_freigegeben, { adresse: location.origin });
+          freigebenKnopf.hidden = false;
+          return;
+        }
+        anzeige.textContent = TEXTE.nicht_eingerichtet;
+      });
+
+    freigebenKnopf.addEventListener("click", function () {
+      location.href = NfcHelfer.freigabeLink();
+      freigebenKnopf.disabled = true;
+      anzeige.textContent = TEXTE.freigabe_wartet;
+      var versuch = 0;
+      (function nachfragen() {
+        versuch++;
+        NfcHelfer.status()
+          .then(function (daten) {
+            freigebenKnopf.disabled = false;
+            anzeigen(daten);
+          })
+          .catch(function () {
+            if (versuch < FREIGABE_VERSUCHE) {
+              setTimeout(nachfragen, FREIGABE_INTERVALL_MS);
+              return;
+            }
+            freigebenKnopf.disabled = false;
+            anzeige.textContent = TEXTE.freigabe_ausgeblieben;
+          });
+      })();
+    });
+  })();
+</script>
+{% endblock %}
